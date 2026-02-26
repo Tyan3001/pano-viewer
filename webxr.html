@@ -176,12 +176,19 @@
   // ── look-at component (removed from A-Frame core in 1.x) ──────────
   AFRAME.registerComponent('look-at', {
     schema: { default: '' },
+    init: function () {
+      this._target = null;
+      this._pos = new THREE.Vector3();
+    },
     tick: function () {
-      const target = this.el.sceneEl.querySelector(this.data);
-      if (!target) return;
-      const pos = new THREE.Vector3();
-      target.object3D.getWorldPosition(pos);
-      this.el.object3D.lookAt(pos);
+      if (!this._target) {
+        this._target = this.el.sceneEl.querySelector(this.data);
+        if (!this._target) return;
+      }
+      this._target.object3D.getWorldPosition(this._pos);
+      this.el.object3D.lookAt(this._pos);
+      // lookAt points -Z toward target; flip 180° so +Z (text face) points at camera
+      this.el.object3D.rotateY(Math.PI);
     }
   });
 
@@ -373,13 +380,14 @@
         sphere.setAttribute('animation', 'property: material.opacity; from: 0.88; to: 1.0; dir: alternate; loop: true; dur: 1800; easing: easeInOutSine');
         wrapper.appendChild(sphere);
 
-        // "i" label on sphere
+        // "i" label on sphere (billboard so it always faces the viewer)
         const iLabel = document.createElement('a-text');
         iLabel.setAttribute('value', 'i');
         iLabel.setAttribute('align', 'center');
         iLabel.setAttribute('color', '#ffffff');
         iLabel.setAttribute('width', '0.5');
         iLabel.setAttribute('position', '0 0 0.16');
+        iLabel.setAttribute('look-at', '[camera]');
         wrapper.appendChild(iLabel);
 
         // Label wrapper (faces camera)
@@ -409,8 +417,7 @@
       // Hover scale animations
       wrapper.addEventListener('mouseenter', () => wrapper.setAttribute('scale', '1.2 1.2 1.2'));
       wrapper.addEventListener('mouseleave', () => wrapper.setAttribute('scale', '1 1 1'));
-      wrapper.addEventListener('click',      handleHotspotClick);
-      wrapper.addEventListener('fusing',     handleHotspotClick);
+      wrapper.addEventListener('click', handleHotspotClick);
 
       container.appendChild(wrapper);
     });
