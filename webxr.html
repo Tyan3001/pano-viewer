@@ -209,7 +209,9 @@
   function animateFade(from, to, dur) {
     return new Promise(resolve => {
       const sphere = document.getElementById('fade-sphere');
-      sphere.setAttribute('animation',
+      // Use a stable attribute name so repeated calls don't stomp a running animation
+      // (A-Frame treats each unique attribute name as a separate animation instance).
+      sphere.setAttribute('animation__fade',
         `property: material.opacity; from: ${from}; to: ${to}; dur: ${dur}; easing: easeInOutQuad`
       );
       setTimeout(resolve, dur);
@@ -344,7 +346,7 @@
         // Label wrapper (faces camera)
         const labelWrapper = document.createElement('a-entity');
         labelWrapper.setAttribute('position', '0 -0.4 0');
-        labelWrapper.setAttribute('look-at', '[camera]');
+        labelWrapper.setAttribute('look-at', '#cam');
 
         const labelBg = document.createElement('a-plane');
         labelBg.setAttribute('width', '1.4');
@@ -385,7 +387,7 @@
         // Label wrapper (faces camera)
         const labelWrapper = document.createElement('a-entity');
         labelWrapper.setAttribute('position', '0 -0.4 0');
-        labelWrapper.setAttribute('look-at', '[camera]');
+        labelWrapper.setAttribute('look-at', '#cam');
 
         const labelBg = document.createElement('a-plane');
         labelBg.setAttribute('width', '1.4');
@@ -409,8 +411,11 @@
       // Hover scale animations
       wrapper.addEventListener('mouseenter', () => wrapper.setAttribute('scale', '1.2 1.2 1.2'));
       wrapper.addEventListener('mouseleave', () => wrapper.setAttribute('scale', '1 1 1'));
-      wrapper.addEventListener('click',      handleHotspotClick);
-      wrapper.addEventListener('fusing',     handleHotspotClick);
+      // 'click' fires on mouse-click AND after fuse-timeout dwell completes — do not
+      // also listen to 'fusing' here; 'fusing' fires at the START of the dwell timer
+      // (immediately when the user begins gazing), which would trigger navigation before
+      // the dwell finishes and make hotspots disappear as soon as you look at them.
+      wrapper.addEventListener('click', handleHotspotClick);
 
       container.appendChild(wrapper);
     });
@@ -432,19 +437,26 @@
 
     closeInfoCard();
 
-    // Preload panorama into assets (only once per image)
+    // Preload panorama into <a-assets> (only once per image).
+    // We await load completion so that when we set <a-sky src="#id"> the texture is
+    // already decoded — preventing a black-sky flash on fade-in and avoiding a second
+    // independent fetch that bypasses the asset cache.
     const panoramaSrc = encodeURI(scene.panorama);
     if (!state.addedImages.has(panoramaSrc)) {
-      const imgEl = document.createElement('img');
-      imgEl.setAttribute('id', `pano-${sceneId}`);
-      imgEl.setAttribute('src', panoramaSrc);
-      imgEl.setAttribute('crossorigin', 'anonymous');
-      document.getElementById('assets').appendChild(imgEl);
-      state.addedImages.add(panoramaSrc);
+      await new Promise(resolve => {
+        const imgEl = document.createElement('img');
+        imgEl.id = `pano-${sceneId}`;
+        imgEl.crossOrigin = 'anonymous';
+        imgEl.onload  = resolve;
+        imgEl.onerror = resolve; // don't block the tour on a missing image
+        imgEl.src = panoramaSrc; // set src after attaching listeners
+        document.getElementById('assets').appendChild(imgEl);
+        state.addedImages.add(panoramaSrc);
+      });
     }
 
-    // Set sky
-    document.getElementById('sky').setAttribute('src', panoramaSrc);
+    // Reference the pre-loaded asset by id so A-Frame reuses the cached texture.
+    document.getElementById('sky').setAttribute('src', `#pano-${sceneId}`);
 
     // Apply initial camera orientation by writing into look-controls' internal
     // pitch/yaw objects; setAttribute('rotation') gets overridden every frame.
