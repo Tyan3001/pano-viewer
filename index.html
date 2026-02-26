@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google Analytics (GA4) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-8PMFZG91PR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-8PMFZG91PR');
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cleanroom 360 Tour</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css" />
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #10181f;
+      --ink-soft: #32414e;
+      --paper: #f5f2ec;
+      --panel: #ffffff;
+      --accent: #e15a1c;
+      --accent-2: #0f7a8b;
+      --accent-3: #f3b43f;
+      --shadow: 0 16px 40px rgba(16, 24, 31, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Source Sans 3", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: radial-gradient(circle at top left, #f9f6ef 0%, #f3efe6 35%, #ebe6dd 100%);
+      min-height: 100vh;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 280px 1fr var(--panel-width, 520px);
+      min-height: 100vh;
+    }
+
+    aside {
+      padding: 26px 24px;
+      background: linear-gradient(165deg, #fffaf2 0%, #f7f1e8 55%, #efe7da 100%);
+      border-right: 1px solid rgba(16, 24, 31, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .brand h1 {
+      font-family: "Space Grotesk", "Segoe UI", sans-serif;
+      font-size: 1.6rem;
+      margin: 0 0 6px;
+    }
+
+    .brand p {
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 0.95rem;
+    }
+
+    .stats {
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .stats .label {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.7rem;
+      color: var(--ink-soft);
+    }
+
+    .stats .value {
+      font-size: 1.3rem;
+      font-weight: 600;
+      margin: 8px 0 4px;
+    }
+
+    .current-name {
+      font-size: 0.9rem;
+      color: var(--ink-soft);
+      margin-bottom: 10px;
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: #efe6d7;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar span {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--accent), var(--accent-3));
+      transition: width 0.4s ease;
+    }
+
+    .scene-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .scene-list button {
+      border: none;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #f8f4ed;
+      color: var(--ink);
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .scene-list button.active {
+      background: linear-gradient(135deg, rgba(225, 90, 28, 0.14), rgba(243, 180, 63, 0.26));
+      box-shadow: inset 0 0 0 1px rgba(225, 90, 28, 0.35);
+    }
+
+    .scene-list button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(16, 24, 31, 0.12);
+    }
+
+    main {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #viewer {
+      flex: 1;
+      min-height: 100vh;
+    }
+
+    .right-panel {
+      position: relative;
+      padding: 24px 24px 28px;
+      background: #fff;
+      border-left: 1px solid rgba(16, 24, 31, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 320px;
+      max-width: 60vw;
+    }
+
+    .resize-handle {
+      position: absolute;
+      top: 0;
+      left: -4px;
+      width: 8px;
+      height: 100%;
+      cursor: col-resize;
+      z-index: 10;
+    }
+
+    .resize-handle::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 4px;
+      height: 48px;
+      border-radius: 4px;
+      background: rgba(16, 24, 31, 0.15);
+      transition: background 0.15s;
+    }
+
+    .resize-handle:hover::after,
+    .resize-handle.active::after {
+      background: var(--accent);
+    }
+
+    .right-panel.panel-hidden {
+      display: none;
+    }
+
+    .app.panel-closed {
+      grid-template-columns: 280px 1fr;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-header h2 {
+      font-family: "Space Grotesk", "Segoe UI", sans-serif;
+      margin: 0;
+      font-size: 1.4rem;
+    }
+
+    .panel-header button {
+      border: none;
+      background: #f1ede5;
+      padding: 6px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .panel-body {
+      overflow-y: auto;
+      max-height: calc(100vh - 120px);
+      line-height: 1.6;
+      color: var(--ink-soft);
+    }
+
+    .panel-empty {
+      color: var(--ink-soft);
+      font-style: italic;
+      padding: 20px 0;
+    }
+
+    .panel-body img {
+      width: 100%;
+      border-radius: 12px;
+      margin: 8px 0;
+    }
+
+    .panel-body h3 {
+      font-family: "Space Grotesk", "Segoe UI", sans-serif;
+      margin: 0 0 12px;
+      color: var(--ink);
+    }
+
+    .panel-body ul, .panel-body ol {
+      padding-left: 20px;
+    }
+
+    .panel-body li {
+      margin-bottom: 8px;
+    }
+
+    div.pnlm-hotspot-base.nav-hotspot {
+      width: 48px !important;
+      height: 48px !important;
+      background: rgba(255, 255, 255, 0.88) !important;
+      border-radius: 50% !important;
+      border: 2px solid rgba(225, 90, 28, 0.4) !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      box-shadow: 0 2px 8px rgba(16, 24, 31, 0.18) !important;
+      cursor: pointer !important;
+      position: absolute;
+      margin-left: -24px;
+      margin-top: -24px;
+    }
+
+    .nav-hotspot .arrow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+    }
+
+    .nav-hotspot .arrow::before,
+    .nav-hotspot .arrow::after {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-right: 2.5px solid var(--accent);
+      border-top: 2.5px solid var(--accent);
+      transform: rotate(-45deg);
+    }
+
+    .nav-hotspot .arrow::after {
+      opacity: 0.35;
+    }
+
+    .nav-hotspot .label {
+      position: absolute;
+      bottom: -28px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 24, 31, 0.8);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-family: "Space Grotesk", "Segoe UI", sans-serif;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    .nav-hotspot:hover .label {
+      opacity: 1;
+    }
+
+    div.pnlm-hotspot-base.tentative-hotspot {
+      width: 40px !important;
+      height: 40px !important;
+      background: rgba(243, 180, 63, 0.3) !important;
+      border: 3px dashed var(--accent-3) !important;
+      border-radius: 50% !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      box-shadow: 0 0 0 8px rgba(243, 180, 63, 0.15) !important;
+      animation: pulse-tentative 1.5s ease-in-out infinite;
+      margin-left: -20px;
+      margin-top: -20px;
+    }
+
+    .tentative-hotspot::after {
+      content: "+";
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    @keyframes pulse-tentative {
+      0%, 100% { transform: scale(1); opacity: 0.8; }
+      50% { transform: scale(1.1); opacity: 1; }
+    }
+
+    div.pnlm-hotspot-base.machine-hotspot {
+      width: 40px !important;
+      height: 40px !important;
+      border-radius: 50% !important;
+      background: rgba(255, 255, 255, 0.88) !important;
+      border: 2px solid rgba(70, 160, 180, 0.4) !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      box-shadow: 0 2px 8px rgba(16, 24, 31, 0.18) !important;
+      cursor: pointer !important;
+      margin-left: -20px;
+      margin-top: -20px;
+    }
+
+    .machine-hotspot::after {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(70, 160, 180, 0.6);
+    }
+
+    .machine-hotspot .machine-label {
+      position: absolute;
+      bottom: -28px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 24, 31, 0.8);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-family: "Space Grotesk", "Segoe UI", sans-serif;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    .machine-hotspot:hover .machine-label {
+      opacity: 1;
+    }
+
+    .debug-panel {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      width: 360px;
+      max-height: 80vh;
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      overflow: auto;
+      display: none;
+      z-index: 50;
+    }
+
+    .debug-panel.active {
+      display: block;
+    }
+
+    .debug-panel h3 {
+      margin: 0 0 10px;
+      font-family: "Space Grotesk", "Segoe UI", sans-serif;
+    }
+
+    .debug-section {
+      border-top: 1px dashed rgba(16, 24, 31, 0.2);
+      padding-top: 12px;
+      margin-top: 12px;
+    }
+
+    .debug-panel label {
+      display: block;
+      font-size: 0.8rem;
+      margin-top: 8px;
+      color: var(--ink-soft);
+    }
+
+    .debug-panel input,
+    .debug-panel select,
+    .debug-panel textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(16, 24, 31, 0.2);
+      font-family: "Source Sans 3", "Segoe UI", sans-serif;
+    }
+
+    .debug-panel button {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent-2);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .debug-panel button.secondary {
+      background: #e9edf0;
+      color: var(--ink);
+    }
+
+    .hotspot-list {
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .hotspot-item {
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: #f1f5f7;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.85rem;
+    }
+
+    .hotspot-item.active {
+      background: #d9f1f5;
+      box-shadow: inset 0 0 0 1px rgba(15, 122, 139, 0.4);
+    }
+
+    .hud {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: rgba(16, 24, 31, 0.7);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-family: "Space Grotesk", "Segoe UI", sans-serif;
+      letter-spacing: 0.04em;
+      z-index: 5;
+    }
+
+    @media (max-width: 1100px) {
+      .app {
+        grid-template-columns: 220px 1fr;
+      }
+      .right-panel {
+        display: none;
+      }
+      .right-panel.mobile-active {
+        display: flex;
+        position: absolute;
+        top: 80px;
+        right: 20px;
+        left: 20px;
+        background: #fff;
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        z-index: 20;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+      aside {
+        border-right: none;
+        border-bottom: 1px solid rgba(16, 24, 31, 0.08);
+      }
+      .debug-panel {
+        position: fixed;
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        width: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app panel-closed">
+    <aside>
+      <div class="brand">
+        <h1 id="ui-title">Cleanroom Tour</h1>
+        <p id="ui-subtitle">360 cleanroom orientation</p>
+      </div>
+      <div class="stats">
+        <div class="label">Current Stop</div>
+        <div class="value" id="current-stop">0 / 0</div>
+        <div class="current-name" id="current-name">-</div>
+        <div class="progress-bar"><span id="progress-fill"></span></div>
+      </div>
+      <div class="stats">
+        <div class="label">Scene List</div>
+        <div class="scene-list" id="scene-list"></div>
+      </div>
+    </aside>
+    <main>
+      <div id="viewer"></div>
+      <div class="hud" id="hud">HUD READY</div>
+      <div class="debug-panel" id="debug-panel">
+        <h3>Debug Panel</h3>
+        <div><strong>Current Scene:</strong> <span id="debug-scene">-</span></div>
+        <div><strong>View:</strong> <span id="debug-view">-</span></div>
+        <button class="secondary" id="copy-view">Copy current view</button>
+        <div class="debug-section">
+          <h4>Add / Edit Hotspot</h4>
+          <button class="secondary" id="toggle-add">Pick location in scene</button>
+          <label>Hotspot type</label>
+          <select id="hotspot-type">
+            <option value="scene">Scene</option>
+            <option value="machine">Machine</option>
+          </select>
+          <label>Label</label>
+          <input id="hotspot-label" type="text" placeholder="Label" />
+          <label>Pitch</label>
+          <input id="hotspot-pitch" type="number" step="0.1" />
+          <label>Yaw</label>
+          <input id="hotspot-yaw" type="number" step="0.1" />
+          <label>Target scene (scene hotspots)</label>
+          <select id="hotspot-target"></select>
+          <label>HTML file (machine hotspots)</label>
+          <input id="hotspot-html" type="text" placeholder="machine-descriptions/etcher.html" />
+          <label>Target pitch (optional)</label>
+          <input id="hotspot-target-pitch" type="number" step="0.1" />
+          <label>Target yaw (optional)</label>
+          <input id="hotspot-target-yaw" type="number" step="0.1" />
+          <label>Target hfov (optional)</label>
+          <input id="hotspot-target-hfov" type="number" step="0.1" />
+          <button id="save-hotspot">Save hotspot</button>
+          <button class="secondary" id="new-hotspot">New hotspot</button>
+          <button class="secondary" id="delete-hotspot">Delete hotspot</button>
+        </div>
+        <div class="debug-section">
+          <h4>Hotspots in this scene</h4>
+          <div class="hotspot-list" id="hotspot-list"></div>
+        </div>
+        <div class="debug-section">
+          <h4>Export</h4>
+          <button id="export-json">Export JSON</button>
+        </div>
+      </div>
+    </main>
+    <section class="right-panel panel-hidden" id="machine-panel">
+      <div class="resize-handle" id="resize-handle"></div>
+      <div class="panel-header">
+        <h2 id="machine-title">Machine Details</h2>
+        <button id="close-panel">Close</button>
+      </div>
+      <div class="panel-body" id="machine-body">
+        <div class="panel-empty">Select a machine tag to view details.</div>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+  <script>
+    // Expose state globally for debugging
+    window.state = {
+      data: null,
+      viewer: null,
+      currentSceneId: null,
+      renderedHotspots: [],
+      debug: false,
+      addMode: false,
+      selectedHotspotId: null,
+      hotspotIdCounter: 1,
+      viewInterval: null,
+      tentativeHotspotId: null
+    };
+    const state = window.state;
+
+    const ui = {
+      title: document.getElementById("ui-title"),
+      subtitle: document.getElementById("ui-subtitle"),
+      currentStop: document.getElementById("current-stop"),
+      currentName: document.getElementById("current-name"),
+      progressFill: document.getElementById("progress-fill"),
+      sceneList: document.getElementById("scene-list"),
+      hud: document.getElementById("hud"),
+      machinePanel: document.getElementById("machine-panel"),
+      machineTitle: document.getElementById("machine-title"),
+      machineBody: document.getElementById("machine-body"),
+      closePanel: document.getElementById("close-panel"),
+      debugPanel: document.getElementById("debug-panel"),
+      debugScene: document.getElementById("debug-scene"),
+      debugView: document.getElementById("debug-view"),
+      copyView: document.getElementById("copy-view"),
+      toggleAdd: document.getElementById("toggle-add"),
+      hotspotType: document.getElementById("hotspot-type"),
+      hotspotLabel: document.getElementById("hotspot-label"),
+      hotspotPitch: document.getElementById("hotspot-pitch"),
+      hotspotYaw: document.getElementById("hotspot-yaw"),
+      hotspotTarget: document.getElementById("hotspot-target"),
+      hotspotHtml: document.getElementById("hotspot-html"),
+      hotspotTargetPitch: document.getElementById("hotspot-target-pitch"),
+      hotspotTargetYaw: document.getElementById("hotspot-target-yaw"),
+      hotspotTargetHfov: document.getElementById("hotspot-target-hfov"),
+      saveHotspot: document.getElementById("save-hotspot"),
+      newHotspot: document.getElementById("new-hotspot"),
+      deleteHotspot: document.getElementById("delete-hotspot"),
+      hotspotList: document.getElementById("hotspot-list"),
+      exportJson: document.getElementById("export-json")
+    };
+
+    function normalizeHotspot(hotspot) {
+      if (!hotspot._id) {
+        hotspot._id = `hs-${state.hotspotIdCounter++}`;
+      }
+      return hotspot;
+    }
+
+    function prepareData(data) {
+      data.scenes.forEach(scene => {
+        scene.hotspots = scene.hotspots || [];
+        scene.hotspots.forEach(hotspot => normalizeHotspot(hotspot));
+      });
+    }
+
+    function buildViewerConfig(data) {
+      const scenesConfig = {};
+      data.scenes.forEach(scene => {
+        scenesConfig[scene.id] = {
+          title: scene.title,
+          panorama: encodeURI(scene.panorama),
+          pitch: scene.initialView?.pitch || 0,
+          yaw: scene.initialView?.yaw || 0,
+          hfov: scene.initialView?.hfov || data.settings?.hfov || 100
+        };
+      });
+
+      const firstSceneId = data.scenes[0]?.id;
+      return {
+        default: {
+          firstScene: firstSceneId,
+          maxHfov: data.settings?.maxHfov ?? 120
+        },
+        autoLoad: data.settings?.autoLoad ?? true,
+        showControls: data.settings?.showControls ?? false,
+        sceneFadeDuration: data.settings?.sceneFadeDuration ?? 1000,
+        scenes: scenesConfig
+      };
+    }
+
+    function renderSceneList() {
+      ui.sceneList.innerHTML = "";
+      state.data.scenes.forEach(scene => {
+        const btn = document.createElement("button");
+        btn.textContent = scene.title;
+        if (scene.id === state.currentSceneId) {
+          btn.classList.add("active");
+        }
+        btn.addEventListener("click", () => {
+          goToScene(scene.id, {});
+        });
+        ui.sceneList.appendChild(btn);
+      });
+    }
+
+    function updateStats() {
+      const total = state.data.scenes.length;
+      const currentIndex = state.data.scenes.findIndex(scene => scene.id === state.currentSceneId);
+      const displayIndex = currentIndex >= 0 ? currentIndex + 1 : 1;
+      ui.currentStop.textContent = `${displayIndex} / ${total}`;
+      ui.currentName.textContent = state.data.scenes[currentIndex]?.title || "-";
+      ui.progressFill.style.width = `${(displayIndex / total) * 100}%`;
+      renderSceneList();
+    }
+
+    function clearHotspots() {
+      // Get scene ID directly from Pannellum viewer (not our state)
+      const sceneId = state.viewer.getScene();
+      state.renderedHotspots.forEach(id => {
+        try {
+          state.viewer.removeHotSpot(id, sceneId);
+        } catch (err) {
+          console.warn("Failed to remove hotspot:", id, err);
+        }
+      });
+      state.renderedHotspots = [];
+
+      // Also clear tentative hotspot if present
+      if (state.tentativeHotspotId) {
+        try {
+          state.viewer.removeHotSpot(state.tentativeHotspotId, sceneId);
+        } catch (err) {}
+        state.tentativeHotspotId = null;
+      }
+    }
+
+    function addTentativeHotspot(pitch, yaw) {
+      removeTentativeHotspot();
+      const id = "tentative-marker";
+      state.viewer.addHotSpot({
+        id: id,
+        pitch: pitch,
+        yaw: yaw,
+        type: "custom",
+        cssClass: "tentative-hotspot",
+        createTooltipFunc: () => {}
+      });
+      state.tentativeHotspotId = id;
+    }
+
+    function removeTentativeHotspot() {
+      if (state.tentativeHotspotId) {
+        try {
+          state.viewer.removeHotSpot(state.tentativeHotspotId);
+        } catch (err) {}
+        state.tentativeHotspotId = null;
+      }
+    }
+
+    function addSceneHotspot(hotspot) {
+      const sceneId = state.viewer.getScene();
+      state.viewer.addHotSpot({
+        id: hotspot._id,
+        pitch: hotspot.pitch,
+        yaw: hotspot.yaw,
+        type: "custom",
+        cssClass: "nav-hotspot",
+        createTooltipFunc: (hotSpotDiv) => {
+          const arrow = document.createElement("div");
+          arrow.className = "arrow";
+          hotSpotDiv.appendChild(arrow);
+          if (hotspot.label) {
+            const labelEl = document.createElement("div");
+            labelEl.className = "label";
+            labelEl.textContent = hotspot.label;
+            hotSpotDiv.appendChild(labelEl);
+          }
+        },
+        clickHandlerFunc: () => {
+          const overrides = {
+            pitch: hotspot.targetPitch,
+            yaw: hotspot.targetYaw,
+            hfov: hotspot.targetHfov
+          };
+          goToScene(hotspot.targetSceneId, overrides);
+        }
+      }, sceneId);
+      state.renderedHotspots.push(hotspot._id);
+    }
+
+    function addMachineHotspot(hotspot) {
+      const sceneId = state.viewer.getScene();
+      state.viewer.addHotSpot({
+        id: hotspot._id,
+        pitch: hotspot.pitch,
+        yaw: hotspot.yaw,
+        type: "custom",
+        cssClass: "machine-hotspot",
+        createTooltipFunc: (hotSpotDiv) => {
+          if (hotspot.label) {
+            const labelEl = document.createElement("div");
+            labelEl.className = "machine-label";
+            labelEl.textContent = hotspot.label;
+            hotSpotDiv.appendChild(labelEl);
+          }
+        },
+        clickHandlerFunc: () => {
+          openMachinePanel(hotspot);
+        }
+      }, sceneId);
+      state.renderedHotspots.push(hotspot._id);
+    }
+
+    function renderHotspots() {
+      clearHotspots();
+      const scene = state.data.scenes.find(item => item.id === state.currentSceneId);
+      if (!scene) return;
+      scene.hotspots.forEach(hotspot => {
+        if (hotspot.type === "scene") {
+          addSceneHotspot(hotspot);
+        } else {
+          addMachineHotspot(hotspot);
+        }
+      });
+      refreshHotspotList();
+    }
+
+    function openMachinePanel(hotspot) {
+      ui.machineTitle.textContent = hotspot.label || "Machine Details";
+      if (!hotspot.htmlFile) {
+        ui.machineBody.innerHTML = "<div class=\"panel-empty\">No description available for this machine.</div>";
+      } else {
+        ui.machineBody.innerHTML = "Loading...";
+        fetch(hotspot.htmlFile)
+          .then(response => {
+            if (!response.ok) throw new Error(response.status);
+            return response.text();
+          })
+          .then(html => {
+            ui.machineBody.innerHTML = html;
+          })
+          .catch(() => {
+            ui.machineBody.innerHTML = "<div class=\"panel-empty\">Unable to load machine description.</div>";
+          });
+      }
+      ui.machinePanel.classList.add("mobile-active");
+      ui.machinePanel.classList.remove("panel-hidden");
+      document.querySelector(".app").classList.remove("panel-closed");
+      setTimeout(() => state.viewer?.resize(), 50);
+    }
+
+    function closeMachinePanel() {
+      ui.machinePanel.classList.remove("mobile-active");
+      ui.machinePanel.classList.add("panel-hidden");
+      document.querySelector(".app").classList.add("panel-closed");
+      setTimeout(() => state.viewer?.resize(), 50);
+    }
+
+    ui.closePanel.addEventListener("click", closeMachinePanel);
+
+    // Resizable machine panel
+    (function () {
+      const handle = document.getElementById("resize-handle");
+      const app = document.querySelector(".app");
+      let dragging = false;
+
+      handle.addEventListener("mousedown", function (e) {
+        e.preventDefault();
+        dragging = true;
+        handle.classList.add("active");
+        document.body.style.cursor = "col-resize";
+        document.body.style.userSelect = "none";
+      });
+
+      window.addEventListener("mousemove", function (e) {
+        if (!dragging) return;
+        const width = window.innerWidth - e.clientX;
+        const clamped = Math.max(320, Math.min(width, window.innerWidth * 0.6));
+        app.style.setProperty("--panel-width", clamped + "px");
+        state.viewer?.resize();
+      });
+
+      window.addEventListener("mouseup", function () {
+        if (!dragging) return;
+        dragging = false;
+        handle.classList.remove("active");
+        document.body.style.cursor = "";
+        document.body.style.userSelect = "";
+      });
+    })();
+
+    function goToScene(sceneId, overrides = {}) {
+      if (!sceneId || !state.viewer) return;
+      const pitch = overrides.pitch ?? state.viewer.getPitch();
+      const yaw = overrides.yaw ?? state.viewer.getYaw();
+      const hfov = overrides.hfov ?? state.viewer.getHfov();
+      state.viewer.loadScene(sceneId, pitch, yaw, hfov);
+    }
+
+    function updateDebugPanel() {
+      ui.debugScene.textContent = state.currentSceneId || "-";
+      if (!state.viewer) return;
+      const pitch = state.viewer.getPitch().toFixed(2);
+      const yaw = state.viewer.getYaw().toFixed(2);
+      const hfov = state.viewer.getHfov().toFixed(2);
+      ui.debugView.textContent = `pitch ${pitch}, yaw ${yaw}, hfov ${hfov}`;
+    }
+
+    function activateDebugMode() {
+      if (state.debug) return;
+      state.debug = true;
+      ui.debugPanel.classList.add("active");
+      updateDebugPanel();
+      refreshHotspotList();
+      if (!state.viewInterval) {
+        state.viewInterval = setInterval(updateDebugPanel, 500);
+      }
+    }
+
+    function toggleDebugMode() {
+      if (state.debug) {
+        state.debug = false;
+        ui.debugPanel.classList.remove("active");
+        if (state.viewInterval) {
+          clearInterval(state.viewInterval);
+          state.viewInterval = null;
+        }
+      } else {
+        activateDebugMode();
+      }
+    }
+
+    function refreshHotspotList() {
+      if (!state.debug) return;
+      const scene = state.data.scenes.find(item => item.id === state.currentSceneId);
+      ui.hotspotList.innerHTML = "";
+      if (!scene) return;
+      scene.hotspots.forEach(hotspot => {
+        const item = document.createElement("div");
+        item.className = "hotspot-item" + (state.selectedHotspotId === hotspot._id ? " active" : "");
+        item.textContent = `${hotspot.type}: ${hotspot.label || "(no label)"}`;
+        item.addEventListener("click", () => {
+          selectHotspot(hotspot._id);
+        });
+        ui.hotspotList.appendChild(item);
+      });
+    }
+
+    function selectHotspot(hotspotId) {
+      state.selectedHotspotId = hotspotId;
+      const scene = state.data.scenes.find(item => item.id === state.currentSceneId);
+      const hotspot = scene?.hotspots.find(item => item._id === hotspotId);
+      if (!hotspot) return;
+      ui.hotspotType.value = hotspot.type;
+      ui.hotspotLabel.value = hotspot.label || "";
+      ui.hotspotPitch.value = hotspot.pitch;
+      ui.hotspotYaw.value = hotspot.yaw;
+      ui.hotspotTarget.value = hotspot.targetSceneId || "";
+      ui.hotspotHtml.value = hotspot.htmlFile || "";
+      ui.hotspotTargetPitch.value = hotspot.targetPitch ?? "";
+      ui.hotspotTargetYaw.value = hotspot.targetYaw ?? "";
+      ui.hotspotTargetHfov.value = hotspot.targetHfov ?? "";
+      refreshHotspotList();
+    }
+
+    function clearHotspotForm() {
+      state.selectedHotspotId = null;
+      ui.hotspotType.value = "scene";
+      ui.hotspotLabel.value = "";
+      ui.hotspotPitch.value = "";
+      ui.hotspotYaw.value = "";
+      ui.hotspotTarget.value = state.data.scenes[0]?.id || "";
+      ui.hotspotHtml.value = "";
+      ui.hotspotTargetPitch.value = "";
+      ui.hotspotTargetYaw.value = "";
+      ui.hotspotTargetHfov.value = "";
+      removeTentativeHotspot();
+      refreshHotspotList();
+    }
+
+    ui.toggleAdd.addEventListener("click", () => {
+      state.addMode = !state.addMode;
+      ui.toggleAdd.textContent = state.addMode ? "Click on scene to set coords" : "Pick location in scene";
+      if (!state.addMode) {
+        removeTentativeHotspot();
+      }
+    });
+
+    ui.newHotspot.addEventListener("click", () => {
+      clearHotspotForm();
+    });
+
+    ui.copyView.addEventListener("click", () => {
+      if (!state.viewer) return;
+      const payload = {
+        pitch: Number(state.viewer.getPitch().toFixed(2)),
+        yaw: Number(state.viewer.getYaw().toFixed(2)),
+        hfov: Number(state.viewer.getHfov().toFixed(2))
+      };
+      navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
+    });
+
+    ui.saveHotspot.addEventListener("click", () => {
+      const scene = state.data.scenes.find(item => item.id === state.currentSceneId);
+      if (!scene) return;
+      const hotspot = state.selectedHotspotId
+        ? scene.hotspots.find(item => item._id === state.selectedHotspotId)
+        : { _id: `hs-${state.hotspotIdCounter++}` };
+
+      hotspot.type = ui.hotspotType.value;
+      hotspot.label = ui.hotspotLabel.value.trim();
+      hotspot.pitch = Number(ui.hotspotPitch.value || 0);
+      hotspot.yaw = Number(ui.hotspotYaw.value || 0);
+      hotspot.targetSceneId = ui.hotspotTarget.value || null;
+      hotspot.htmlFile = ui.hotspotHtml.value.trim() || null;
+
+      const tp = ui.hotspotTargetPitch.value;
+      const ty = ui.hotspotTargetYaw.value;
+      const th = ui.hotspotTargetHfov.value;
+      hotspot.targetPitch = tp === "" ? null : Number(tp);
+      hotspot.targetYaw = ty === "" ? null : Number(ty);
+      hotspot.targetHfov = th === "" ? null : Number(th);
+
+      if (!scene.hotspots.find(item => item._id === hotspot._id)) {
+        scene.hotspots.push(hotspot);
+      }
+
+      renderHotspots();
+      clearHotspotForm();
+    });
+
+    ui.deleteHotspot.addEventListener("click", () => {
+      if (!state.selectedHotspotId) return;
+      const hotspotToDelete = state.selectedHotspotId;
+      const scene = state.data.scenes.find(item => item.id === state.currentSceneId);
+
+      // Remove from scene data
+      scene.hotspots = scene.hotspots.filter(item => item._id !== hotspotToDelete);
+
+      // Remove from viewer immediately (interactive feedback)
+      try {
+        const sceneId = state.viewer?.getScene();
+        if (sceneId) {
+          state.viewer.removeHotSpot(hotspotToDelete, sceneId);
+        }
+        state.viewer.removeHotSpot(hotspotToDelete);
+      } catch (err) {
+        console.warn("Failed to remove hotspot from viewer:", err);
+      }
+      state.renderedHotspots = state.renderedHotspots.filter(id => id !== hotspotToDelete);
+
+      // Clear selection
+      state.selectedHotspotId = null;
+
+      // Full re-render: clearHotspots removes all from DOM, then re-adds remaining
+      renderHotspots();
+      clearHotspotForm();
+    });
+
+    ui.exportJson.addEventListener("click", () => {
+      const exportData = JSON.parse(JSON.stringify(state.data));
+      exportData.scenes.forEach(scene => {
+        scene.hotspots.forEach(hotspot => {
+          delete hotspot._id;
+          if (hotspot.targetSceneId === null) delete hotspot.targetSceneId;
+          if (hotspot.htmlFile === null) delete hotspot.htmlFile;
+          if (hotspot.targetPitch === null) delete hotspot.targetPitch;
+          if (hotspot.targetYaw === null) delete hotspot.targetYaw;
+          if (hotspot.targetHfov === null) delete hotspot.targetHfov;
+        });
+      });
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "scenes.json";
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "d") {
+        toggleDebugMode();
+      }
+    });
+
+    document.getElementById("viewer").addEventListener("click", (event) => {
+      if (!state.debug || !state.addMode || !state.viewer) return;
+      const coords = state.viewer.mouseEventToCoords(event);
+      if (!coords) return;
+      const pitch = coords[0];
+      const yaw = coords[1];
+      ui.hotspotPitch.value = pitch.toFixed(2);
+      ui.hotspotYaw.value = yaw.toFixed(2);
+      addTentativeHotspot(pitch, yaw);
+      state.addMode = false;
+      ui.toggleAdd.textContent = "Pick location in scene";
+    });
+
+    function populateTargetScenes() {
+      ui.hotspotTarget.innerHTML = "";
+      state.data.scenes.forEach(scene => {
+        const option = document.createElement("option");
+        option.value = scene.id;
+        option.textContent = `${scene.title} (${scene.id})`;
+        ui.hotspotTarget.appendChild(option);
+      });
+    }
+
+    function init() {
+      fetch("scenes.json")
+        .then(response => {
+          if (!response.ok) throw new Error(response.status);
+          return response.json();
+        })
+        .then(data => {
+          state.data = data;
+          prepareData(state.data);
+          ui.title.textContent = data.ui?.title || "Cleanroom Tour";
+          ui.subtitle.textContent = data.ui?.subtitle || "360 cleanroom orientation";
+          ui.hud.textContent = data.ui?.hudReady ? "HUD READY" : "HUD";
+
+          const config = buildViewerConfig(data);
+          state.viewer = pannellum.viewer("viewer", config);
+
+          state.viewer.on("load", () => {
+            state.currentSceneId = state.viewer.getScene();
+            updateStats();
+            renderHotspots();
+          });
+
+          state.viewer.on("scenechange", (sceneId) => {
+            state.currentSceneId = sceneId;
+            closeMachinePanel();
+            updateStats();
+            renderHotspots();
+          });
+
+          populateTargetScenes();
+          clearHotspotForm();
+
+          const urlParams = new URLSearchParams(window.location.search);
+          if (urlParams.get("debug") === "1") {
+            activateDebugMode();
+          }
+        });
+    }
+
+    // Expose functions globally for debugging
+    window.refreshHotspotList = refreshHotspotList;
+    window.renderHotspots = renderHotspots;
+    window.clearHotspots = clearHotspots;
+
+    init();
+  </script>
+</body>
+</html>

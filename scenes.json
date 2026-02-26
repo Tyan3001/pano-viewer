@@ -1,0 +1,403 @@
+{
+  "ui": {
+    "title": "Cleanroom Tour",
+    "subtitle": "Explore gowning, tooling, and process stations",
+    "hudReady": true
+  },
+  "settings": {
+    "autoLoad": true,
+    "sceneFadeDuration": 900,
+    "showControls": false,
+    "hfov": 105,
+    "maxHfov": 120
+  },
+  "scenes": [
+    {
+      "id": "gowning",
+      "title": "Gowning Room",
+      "panorama": "images/select/scene 0 - gowning room/IMG_20251212_114538_00_003.jpg",
+      "initialView": {
+        "pitch": -2,
+        "yaw": 5,
+        "hfov": 105
+      },
+      "hotspots": [
+        {
+          "type": "machine",
+          "label": "Gowning Rack",
+          "pitch": -14.45,
+          "yaw": -123.48,
+          "targetSceneId": "gowning",
+          "htmlFile": "machine-descriptions/gowning-rack.html"
+        },
+        {
+          "type": "scene",
+          "label": "Go to Wet Chemistry Photolithography Metrology Lab",
+          "pitch": -5.43,
+          "yaw": -107,
+          "targetSceneId": "wetlab-1"
+        },
+        {
+          "type": "scene",
+          "label": "Go to EBD & Dry Etcher",
+          "pitch": -17.22,
+          "yaw": -16.01,
+          "targetSceneId": "ebd-1"
+        }
+      ]
+    },
+    {
+      "id": "ebd-1",
+      "title": "EBD Dry Etcher - View 1",
+      "panorama": "images/select/scene1 - EBD/dry etcher/IMG_20251212_114614_00_004.jpg",
+      "initialView": {
+        "pitch": -2.4,
+        "yaw": 10,
+        "hfov": 105
+      },
+      "hotspots": [
+        {
+          "type": "scene",
+          "label": "Go to Main Cleaning Room",
+          "pitch": -20.12,
+          "yaw": -179.01,
+          "targetSceneId": "gowning"
+        },
+        {
+          "type": "scene",
+          "label": "Go to EBD & Dry Etcher View 2",
+          "pitch": -7.05,
+          "yaw": 3.34,
+          "targetSceneId": "ebd-2"
+        }
+      ]
+    },
+    {
+      "id": "ebd-2",
+      "title": "EBD Dry Etcher - View 2",
+      "panorama": "images/select/scene1 - EBD/dry etcher/IMG_20251212_115212_00_015.jpg",
+      "initialView": {
+        "pitch": -2.4,
+        "yaw": 10,
+        "hfov": 105
+      },
+      "hotspots": [
+        {
+          "type": "machine",
+          "label": "E-beam Evaporator",
+          "pitch": -17.53,
+          "yaw": -35.51,
+          "targetSceneId": "ebd-2",
+          "targetPitch": 0.7,
+          "htmlFile": "machine-descriptions/e-beam-evaporator.html"
+        },
+        {
+          "type": "scene",
+          "label": "Go to EBL Lab",
+          "pitch": -4.44,
+          "yaw": 164.01,
+          "targetSceneId": "ebl"
+        },
+        {
+          "type": "scene",
+          "label": "Go to EBD & Dry Etcher View 3",
+          "pitch": -7.3,
+          "yaw": -8.22,
+          "targetSceneId": "ebd-3"
+        },
+        {
+          "type": "scene",
+          "label": "Go to EBD & Dry Etcher View 1",
+          "pitch": -4.28,
+          "yaw": 86.04,
+          "targetSceneId": "ebd-1"
+        }
+      ]
+    },
+    {
+      "id": "ebd-3",
+      "title": "EBD Dry Etcher - View 3",
+      "panorama": "images/select/scene1 - EBD/dry etcher/IMG_20251212_115405_00_019.jpg",
+      "initialView": {
+        "pitch": -2.4,
+        "yaw": 10,
+        "hfov": 105
+      },
+      "hotspots": [
+        {
+          "type": "machine",
+          "label": "E-beam Evaporator",
+          "pitch": -4.58,
+          "yaw": -62.46,
+          "targetSceneId": "ebd-3",
+          "htmlFile": "machine-descriptions/e-beam-evaporator.html"
+        },
+        {
+          "type": "machine",
+          "label": "ICP-RIE (Chlorine etch) (Dry etcher)",
+          "pitch": -23.23,
+          "yaw": -42.1,
+          "targetSceneId": "ebd-3",
+          "htmlFile": "machine-descriptions/dry-etcher.html"
+        },
+        {
+          "type": "machine",
+          "label": "ICP-RIE DSE (Bosch etch) (Dry etcher)",
+          "pitch": -12.29,
+          "yaw": 54.42,
+          "targetSceneId": "ebd-3",
+          "htmlFile": "machine-descriptions/dry-etcher.html"
+        },
+        {
+          "type": "machine",
+          "label": "E-beam Evaporator",
+          "pitch": -16.33,
+          "yaw": 97.1,
+          "targetSceneId": "ebd-3",
+          "htmlFile": "machine-descriptions/e-beam-evaporator.html"
+        },
+        {
+          "type": "machine",
+          "label": "E-beam Evaporator",
+          "pitch": -12.02,
+          "yaw": 132.2,
+          "targetSceneId": "ebd-3",
+          "htmlFile": "machine-descriptions/e-beam-evaporator.html"
+        },
+        {
+          "type": "scene",
+          "label": "Go to EBD & Dry Etcher View 4",
+          "pitch": -7.08,
+          "yaw": 144.79,
+          "targetSceneId": "ebd-4"
+        },
+        {
+          "type": "scene",
+          "label": "Go to EBD & Dry Etcher View 2",
+          "pitch": -5.63,
+          "yaw": -87.52,
+          "targetSceneId": "ebd-2"
+        }
+      ]
+    },
+    {
+      "id": "ebd-4",
+      "title": "EBD Dry Etcher - View 4",
+      "panorama": "images/select/scene1 - EBD/dry etcher/IMG_20251212_115628_00_023.jpg",
+      "initialView": {
+        "pitch": -2.4,
+        "yaw": 10,
+        "hfov": 105
+      },
+      "hotspots": [
+        {
+          "type": "machine",
+          "label": "Fume Hood",
+          "pitch": -9.31,
+          "yaw": 43.65,
+          "targetSceneId": "ebd-4",
+          "htmlFile": "machine-descriptions/fume-hood.html"
+        },
+        {
+          "type": "machine",
+          "label": "E-beam Evaporator",
+          "pitch": -29.64,
+          "yaw": 3.66,
+          "targetSceneId": "ebd-4",
+          "htmlFile": "machine-descriptions/e-beam-evaporator.html"
+        },
+        {
+          "type": "machine",
+          "label": "E-beam Evaporator",
+          "pitch": -12.75,
+          "yaw": -69.76,
+          "targetSceneId": "ebd-4",
+          "htmlFile": "machine-descriptions/e-beam-evaporator.html"
+        },
+        {
+          "type": "machine",
+          "label": "ICP-RIE DSE (Bosch etch) (Dry etcher)",
+          "pitch": -10.42,
+          "yaw": -91.66,
+          "targetSceneId": "ebd-4",
+          "htmlFile": "machine-descriptions/dry-etcher.html"
+        },
+        {
+          "type": "machine",
+          "label": "ICP-RIE (Chlorine etch) (Dry etcher)",
+          "pitch": -9.66,
+          "yaw": -136.49,
+          "targetSceneId": "ebd-4",
+          "htmlFile": "machine-descriptions/dry-etcher.html"
+        },
+        {
+          "type": "machine",
+          "label": "Chemical Cabinet",
+          "pitch": -40.67,
+          "yaw": 162.43,
+          "targetSceneId": "ebd-4",
+          "htmlFile": "machine-descriptions/chemical-cabinet.html"
+        },
+        {
+          "type": "scene",
+          "label": "Go to EBD & Dry Etcher View 3",
+          "pitch": -5.98,
+          "yaw": -130.59,
+          "targetSceneId": "ebd-3"
+        }
+      ]
+    },
+    {
+      "id": "wetlab-1",
+      "title": "Wet Lab - View 1",
+      "panorama": "images/select/scene 3- Wet Lab/IMG_20260204_193048_00_005.jpg",
+      "initialView": {
+        "pitch": -2.4,
+        "yaw": 10,
+        "hfov": 105
+      },
+      "hotspots": [
+        {
+          "type": "scene",
+          "label": "Go to Main Cleaning Room",
+          "pitch": -16.09,
+          "yaw": -172.61,
+          "targetSceneId": "gowning"
+        },
+        {
+          "type": "scene",
+          "label": "Go to Wet Lab View 2",
+          "pitch": -10.36,
+          "yaw": 78.95,
+          "targetSceneId": "wetlab-2"
+        },
+        {
+          "type": "machine",
+          "label": "Mask Aligner",
+          "pitch": -23.74,
+          "yaw": 13.92,
+          "targetSceneId": "wetlab-1",
+          "htmlFile": "machine-descriptions/mask-aligner.html"
+        },
+        {
+          "type": "machine",
+          "label": "Furnace",
+          "pitch": -9.4,
+          "yaw": 56.17,
+          "targetSceneId": "wetlab-1",
+          "htmlFile": "machine-descriptions/oven.html"
+        }
+      ]
+    },
+    {
+      "id": "wetlab-2",
+      "title": "Wet Lab - View 2",
+      "panorama": "images/select/scene 3- Wet Lab/IMG_20260204_193206_00_008.jpg",
+      "initialView": {
+        "pitch": -2.4,
+        "yaw": 10,
+        "hfov": 105
+      },
+      "hotspots": [
+        {
+          "type": "scene",
+          "label": "Go back to Wet Lab View 1",
+          "pitch": -9.91,
+          "yaw": 175.89,
+          "targetSceneId": "wetlab-1"
+        },
+        {
+          "type": "machine",
+          "label": "Chemical Cabinet",
+          "pitch": -10,
+          "yaw": -24.94,
+          "targetSceneId": "wetlab-2",
+          "htmlFile": "machine-descriptions/chemical-cabinet.html"
+        },
+        {
+          "type": "machine",
+          "label": "Oven",
+          "pitch": -2.38,
+          "yaw": -7.28,
+          "targetSceneId": "wetlab-2",
+          "htmlFile": "machine-descriptions/oven.html"
+        },
+        {
+          "type": "machine",
+          "label": "Spin Coater",
+          "pitch": -13.35,
+          "yaw": 21.14,
+          "targetSceneId": "wetlab-2",
+          "htmlFile": "machine-descriptions/spin-coater.html"
+        },
+        {
+          "type": "machine",
+          "label": "Scanning Electron Microscope",
+          "pitch": -39.32,
+          "yaw": 106.65,
+          "targetSceneId": "wetlab-2",
+          "htmlFile": "machine-descriptions/sem.html"
+        },
+        {
+          "type": "machine",
+          "label": "Shower",
+          "pitch": -13.88,
+          "yaw": 137.92,
+          "targetSceneId": "wetlab-2",
+          "htmlFile": "machine-descriptions/shower.html"
+        },
+        {
+          "type": "machine",
+          "label": "Mask Aligner",
+          "pitch": -13.68,
+          "yaw": -153.15,
+          "targetSceneId": "wetlab-2",
+          "htmlFile": "machine-descriptions/mask-aligner.html"
+        },
+        {
+          "type": "machine",
+          "label": "Furnace",
+          "pitch": -25.13,
+          "yaw": -104.71,
+          "targetSceneId": "wetlab-2",
+          "htmlFile": "machine-descriptions/oven.html"
+        }
+      ]
+    },
+    {
+      "id": "ebl",
+      "title": "EBL Lab",
+      "panorama": "images/select/scene2 - EBL lab/IMG_20251212_115024_00_012.jpg",
+      "initialView": {
+        "pitch": -3.2,
+        "yaw": 12,
+        "hfov": 105
+      },
+      "hotspots": [
+        {
+          "type": "scene",
+          "label": "Go back to Corridor",
+          "pitch": -23.58,
+          "yaw": 120.36,
+          "targetSceneId": "ebd-1"
+        },
+        {
+          "type": "machine",
+          "label": "EBL",
+          "pitch": -20.34,
+          "yaw": -43.2,
+          "targetSceneId": "ebl",
+          "htmlFile": "machine-descriptions/ebl.html"
+        },
+        {
+          "type": "machine",
+          "label": "EBL",
+          "pitch": -30.8,
+          "yaw": 23.8,
+          "targetSceneId": "ebl",
+          "htmlFile": "machine-descriptions/ebl.html"
+        }
+      ]
+    }
+  ]
+}

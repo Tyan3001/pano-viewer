@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Cleanroom Tour — WebXR</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+  <style>
+    html, body { margin: 0; padding: 0; background: #10181f; overflow: hidden; }
+    #overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      background: #10181f; color: #f5f2ec;
+      font-family: monospace; font-size: 1.2rem;
+      z-index: 999; transition: opacity 0.4s;
+    }
+    #overlay.hidden { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+
+<div id="overlay">Loading Cleanroom Tour…</div>
+
+<a-scene
+  background="color: #10181f"
+  webxr="requiredFeatures: local-floor; optionalFeatures: bounded-floor"
+  vr-mode-ui="enabled: true"
+>
+  <a-assets id="assets"></a-assets>
+
+  <!-- Panorama sphere -->
+  <a-sky id="sky" src=""></a-sky>
+
+  <a-entity id="rig" position="0 0 0">
+    <!-- Fade overlay sphere (inside-facing, used for transition fade-to-black) -->
+    <a-sphere
+      id="fade-sphere"
+      radius="0.5"
+      material="color: #000000; opacity: 1; side: back; shader: flat; transparent: true"
+    ></a-sphere>
+
+    <a-camera id="cam" look-controls wasd-controls="enabled: false" position="0 0 0">
+      <!-- Gaze cursor with fuse dwell -->
+      <a-cursor
+        id="cursor"
+        fuse="true"
+        fuse-timeout="1500"
+        raycaster="objects: .interactive; far: 20"
+        geometry="primitive: ring; radiusInner: 0.014; radiusOuter: 0.02"
+        material="color: white; shader: flat; opacity: 0.9"
+        animation__fusing="
+          property: scale;
+          startEvents: fusing;
+          easing: easeInCubic;
+          dur: 1500;
+          from: 1 1 1;
+          to: 0.1 0.1 0.1"
+        animation__mouseleave="
+          property: scale;
+          startEvents: mouseleave;
+          easing: easeInCubic;
+          dur: 200;
+          to: 1 1 1"
+        animation__click="
+          property: scale;
+          startEvents: click;
+          easing: easeInCubic;
+          dur: 150;
+          from: 0.1 0.1 0.1;
+          to: 1 1 1"
+      ></a-cursor>
+    </a-camera>
+  </a-entity>
+
+  <!-- VR controller laser pointers -->
+  <a-entity laser-controls="hand: right"
+    raycaster="objects: .interactive; far: 20; showLine: true"
+  ></a-entity>
+  <a-entity laser-controls="hand: left"
+    raycaster="objects: .interactive; far: 20; showLine: true"
+  ></a-entity>
+
+  <!-- Container for dynamically created hotspot entities -->
+  <a-entity id="hotspot-container"></a-entity>
+
+  <!-- Scene title HUD: floating label at upper front of sphere -->
+  <a-entity id="scene-hud" position="0 3.2 -6" visible="false">
+    <a-plane
+      width="6" height="0.55"
+      color="#10181f" opacity="0.72"
+      shader="flat"
+    ></a-plane>
+    <a-text
+      id="hud-text"
+      value=""
+      align="center"
+      color="#f5f2ec"
+      width="5.5"
+      position="0 0 0.01"
+    ></a-text>
+  </a-entity>
+
+  <!-- Machine info card (hidden until a machine hotspot is activated) -->
+  <a-entity id="info-card" visible="false" position="0 0 -3">
+    <!-- Card background -->
+    <a-plane
+      id="card-bg"
+      width="2.2" height="2.8"
+      color="#1a2530" opacity="0.95"
+      shader="flat"
+    ></a-plane>
+
+    <!-- Title -->
+    <a-text
+      id="card-title"
+      value=""
+      align="center"
+      color="#e15a1c"
+      width="2"
+      wrap-count="28"
+      anchor="center"
+      position="0 1.2 0.02"
+    ></a-text>
+
+    <!-- Hero image (set src dynamically; hidden if no image) -->
+    <a-image
+      id="card-image"
+      width="2" height="0.9"
+      position="0 0.45 0.02"
+      visible="false"
+    ></a-image>
+
+    <!-- Body text -->
+    <a-text
+      id="card-body"
+      value=""
+      align="left"
+      color="#e8e0d0"
+      width="1.9"
+      wrap-count="38"
+      line-height="1.5"
+      position="-0.95 -0.2 0.02"
+    ></a-text>
+
+    <!-- Divider line -->
+    <a-plane
+      width="2" height="0.01"
+      color="#e15a1c" opacity="0.5"
+      position="0 -1.18 0.02"
+    ></a-plane>
+
+    <!-- Close button -->
+    <a-entity
+      id="card-close"
+      class="interactive"
+      position="0 -1.3 0.02"
+    >
+      <a-plane
+        width="0.9" height="0.28"
+        color="#e15a1c" opacity="0.85"
+        shader="flat"
+      ></a-plane>
+      <a-text
+        value="X  Close"
+        align="center"
+        color="#ffffff"
+        width="0.8"
+        position="0 0 0.01"
+      ></a-text>
+    </a-entity>
+  </a-entity>
+
+</a-scene>
+
+<script>
+  // ── look-at component (removed from A-Frame core in 1.x) ──────────
+  AFRAME.registerComponent('look-at', {
+    schema: { default: '' },
+    tick: function () {
+      const target = this.el.sceneEl.querySelector(this.data);
+      if (!target) return;
+      const pos = new THREE.Vector3();
+      target.object3D.getWorldPosition(pos);
+      this.el.object3D.lookAt(pos);
+    }
+  });
+
+  // ── Coordinate conversion ─────────────────────────────────────────
+  function pitchYawToPosition(pitch, yaw, radius = 10) {
+    const pr = pitch * Math.PI / 180;
+    const yr = yaw  * Math.PI / 180;
+    return {
+      x:  radius * Math.cos(pr) * Math.sin(-yr),
+      y:  radius * Math.sin(pr),
+      z: -radius * Math.cos(pr) * Math.cos(yr)
+    };
+  }
+
+  // ── State ─────────────────────────────────────────────────────────
+  const state = {
+    data: null,
+    currentSceneId: null,
+    transitioning: false,
+    infoCardOpen: false,
+    addedImages: new Set()   // track panoramas already in <a-assets>
+  };
+
+  // ── Fade helper ───────────────────────────────────────────────────
+  function animateFade(from, to, dur) {
+    return new Promise(resolve => {
+      const sphere = document.getElementById('fade-sphere');
+      sphere.setAttribute('animation',
+        `property: material.opacity; from: ${from}; to: ${to}; dur: ${dur}; easing: easeInOutQuad`
+      );
+      setTimeout(resolve, dur);
+    });
+  }
+
+  // ── Close info card ───────────────────────────────────────────────
+  function closeInfoCard() {
+    document.getElementById('info-card').setAttribute('visible', 'false');
+    state.infoCardOpen = false;
+  }
+
+  // ── Open machine info card ────────────────────────────────────────
+  function openMachineCard(hotspot) {
+    if (state.infoCardOpen) closeInfoCard();
+
+    const card  = document.getElementById('info-card');
+    const title = document.getElementById('card-title');
+    const image = document.getElementById('card-image');
+    const body  = document.getElementById('card-body');
+
+    // Position card 3 m in front of current camera look direction
+    const cam = document.getElementById('cam');
+    const camWorldDir = new THREE.Vector3();
+    cam.object3D.getWorldDirection(camWorldDir);
+    const camWorldPos = new THREE.Vector3();
+    cam.object3D.getWorldPosition(camWorldPos);
+    const cardPos = camWorldPos.clone().add(camWorldDir.clone().multiplyScalar(3));
+    card.setAttribute('position', `${cardPos.x.toFixed(3)} ${cardPos.y.toFixed(3)} ${cardPos.z.toFixed(3)}`);
+    card.object3D.lookAt(camWorldPos);
+
+    title.setAttribute('value', hotspot.label || 'Machine Info');
+
+    if (!hotspot.htmlFile) {
+      image.setAttribute('visible', 'false');
+      body.setAttribute('position', '-0.95 0.1 0.02');
+      body.setAttribute('value', 'No description available.');
+      card.setAttribute('visible', 'true');
+      state.infoCardOpen = true;
+      return;
+    }
+
+    fetch(hotspot.htmlFile)
+      .then(r => r.ok ? r.text() : Promise.reject(r.status))
+      .then(html => {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+
+        const h3 = doc.querySelector('h3');
+        if (h3) title.setAttribute('value', h3.textContent.trim());
+
+        const img = doc.querySelector('img');
+        if (img && img.getAttribute('src')) {
+          const imgSrc = img.getAttribute('src');
+          image.setAttribute('src', imgSrc);
+          image.setAttribute('visible', 'true');
+          body.setAttribute('position', '-0.95 -0.55 0.02');
+        } else {
+          image.setAttribute('visible', 'false');
+          body.setAttribute('position', '-0.95 0.1 0.02');
+        }
+
+        const textNodes = Array.from(doc.querySelectorAll('p, li'));
+        const lines = textNodes.map(el => {
+          const text = el.textContent.trim().replace(/\s+/g, ' ');
+          return el.tagName === 'LI' ? `• ${text}` : text;
+        }).filter(t => t.length > 0);
+
+        let combined = lines.join('\n');
+        if (combined.length > 600) combined = combined.slice(0, 597) + '…';
+        body.setAttribute('value', combined);
+
+        card.setAttribute('visible', 'true');
+        state.infoCardOpen = true;
+      })
+      .catch(() => {
+        image.setAttribute('visible', 'false');
+        body.setAttribute('position', '-0.95 0.1 0.02');
+        body.setAttribute('value', 'Unable to load description.');
+        card.setAttribute('visible', 'true');
+        state.infoCardOpen = true;
+      });
+  }
+
+  // ── Hotspot click handler ─────────────────────────────────────────
+  function handleHotspotClick(e) {
+    const el   = e.currentTarget;
+    const type = el.dataset.type;
+    if (type === 'scene') {
+      loadScene(el.dataset.target);
+    } else if (type === 'machine') {
+      openMachineCard({ label: el.dataset.label, htmlFile: el.dataset.htmlfile });
+    }
+  }
+
+  // ── Render hotspots ───────────────────────────────────────────────
+  function renderHotspots(scene) {
+    const container = document.getElementById('hotspot-container');
+    while (container.firstChild) container.removeChild(container.firstChild);
+
+    (scene.hotspots || []).forEach((hotspot, idx) => {
+      const pos = pitchYawToPosition(hotspot.pitch, hotspot.yaw, 10);
+      const posStr = `${pos.x.toFixed(3)} ${pos.y.toFixed(3)} ${pos.z.toFixed(3)}`;
+
+      // Outer wrapper — carries interactivity
+      const wrapper = document.createElement('a-entity');
+      wrapper.setAttribute('id', `hs-${idx}`);
+      wrapper.setAttribute('class', 'interactive');
+      wrapper.setAttribute('position', posStr);
+      wrapper.dataset.type     = hotspot.type;
+      wrapper.dataset.target   = hotspot.targetSceneId || '';
+      wrapper.dataset.label    = hotspot.label || '';
+      wrapper.dataset.htmlfile = hotspot.htmlFile || '';
+
+      if (hotspot.type === 'scene') {
+        // Outer glowing torus
+        const torus = document.createElement('a-torus');
+        torus.setAttribute('radius', '0.22');
+        torus.setAttribute('radius-tubular', '0.012');
+        torus.setAttribute('color', '#e15a1c');
+        torus.setAttribute('opacity', '0.8');
+        torus.setAttribute('animation', 'property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear');
+        wrapper.appendChild(torus);
+
+        // Inner sphere with pulse
+        const sphere = document.createElement('a-sphere');
+        sphere.setAttribute('radius', '0.12');
+        sphere.setAttribute('color', '#ffffff');
+        sphere.setAttribute('opacity', '0.85');
+        sphere.setAttribute('animation', 'property: scale; from: 1 1 1; to: 1.15 1.15 1.15; dir: alternate; loop: true; dur: 1600; easing: easeInOutSine');
+        wrapper.appendChild(sphere);
+
+        // Label wrapper (faces camera)
+        const labelWrapper = document.createElement('a-entity');
+        labelWrapper.setAttribute('position', '0 -0.4 0');
+        labelWrapper.setAttribute('look-at', '[camera]');
+
+        const labelBg = document.createElement('a-plane');
+        labelBg.setAttribute('width', '1.4');
+        labelBg.setAttribute('height', '0.22');
+        labelBg.setAttribute('color', '#10181f');
+        labelBg.setAttribute('opacity', '0.72');
+        labelBg.setAttribute('shader', 'flat');
+        labelWrapper.appendChild(labelBg);
+
+        const labelText = document.createElement('a-text');
+        labelText.setAttribute('value', hotspot.label || '');
+        labelText.setAttribute('align', 'center');
+        labelText.setAttribute('color', '#ffffff');
+        labelText.setAttribute('width', '3');
+        labelText.setAttribute('position', '0 0 0.01');
+        labelWrapper.appendChild(labelText);
+
+        wrapper.appendChild(labelWrapper);
+
+      } else if (hotspot.type === 'machine') {
+        // Teal sphere
+        const sphere = document.createElement('a-sphere');
+        sphere.setAttribute('radius', '0.15');
+        sphere.setAttribute('color', '#0f7a8b');
+        sphere.setAttribute('opacity', '0.88');
+        sphere.setAttribute('animation', 'property: material.opacity; from: 0.88; to: 1.0; dir: alternate; loop: true; dur: 1800; easing: easeInOutSine');
+        wrapper.appendChild(sphere);
+
+        // "i" label on sphere
+        const iLabel = document.createElement('a-text');
+        iLabel.setAttribute('value', 'i');
+        iLabel.setAttribute('align', 'center');
+        iLabel.setAttribute('color', '#ffffff');
+        iLabel.setAttribute('width', '0.5');
+        iLabel.setAttribute('position', '0 0 0.16');
+        wrapper.appendChild(iLabel);
+
+        // Label wrapper (faces camera)
+        const labelWrapper = document.createElement('a-entity');
+        labelWrapper.setAttribute('position', '0 -0.4 0');
+        labelWrapper.setAttribute('look-at', '[camera]');
+
+        const labelBg = document.createElement('a-plane');
+        labelBg.setAttribute('width', '1.4');
+        labelBg.setAttribute('height', '0.22');
+        labelBg.setAttribute('color', '#10181f');
+        labelBg.setAttribute('opacity', '0.72');
+        labelBg.setAttribute('shader', 'flat');
+        labelWrapper.appendChild(labelBg);
+
+        const labelText = document.createElement('a-text');
+        labelText.setAttribute('value', hotspot.label || '');
+        labelText.setAttribute('align', 'center');
+        labelText.setAttribute('color', '#0f7a8b');
+        labelText.setAttribute('width', '3');
+        labelText.setAttribute('position', '0 0 0.01');
+        labelWrapper.appendChild(labelText);
+
+        wrapper.appendChild(labelWrapper);
+      }
+
+      // Hover scale animations
+      wrapper.addEventListener('mouseenter', () => wrapper.setAttribute('scale', '1.2 1.2 1.2'));
+      wrapper.addEventListener('mouseleave', () => wrapper.setAttribute('scale', '1 1 1'));
+      wrapper.addEventListener('click',      handleHotspotClick);
+      wrapper.addEventListener('fusing',     handleHotspotClick);
+
+      container.appendChild(wrapper);
+    });
+  }
+
+  // ── Load scene ────────────────────────────────────────────────────
+  async function loadScene(sceneId, initial = false) {
+    if (state.transitioning && !initial) return;
+    state.transitioning = true;
+
+    const scene = state.data.scenes.find(s => s.id === sceneId);
+    if (!scene) { state.transitioning = false; return; }
+
+    // Fade out (skip on first load)
+    if (!initial) {
+      await animateFade(0, 1, 600);
+      await new Promise(r => setTimeout(r, 100));
+    }
+
+    closeInfoCard();
+
+    // Preload panorama into assets (only once per image)
+    const panoramaSrc = encodeURI(scene.panorama);
+    if (!state.addedImages.has(panoramaSrc)) {
+      const imgEl = document.createElement('img');
+      imgEl.setAttribute('id', `pano-${sceneId}`);
+      imgEl.setAttribute('src', panoramaSrc);
+      imgEl.setAttribute('crossorigin', 'anonymous');
+      document.getElementById('assets').appendChild(imgEl);
+      state.addedImages.add(panoramaSrc);
+    }
+
+    // Set sky
+    document.getElementById('sky').setAttribute('src', panoramaSrc);
+
+    // Apply initial camera orientation by writing into look-controls' internal
+    // pitch/yaw objects; setAttribute('rotation') gets overridden every frame.
+    const iv = scene.initialView || { pitch: 0, yaw: 0 };
+    setTimeout(() => {
+      const cam = document.getElementById('cam');
+      const lc  = cam.components['look-controls'];
+      if (lc) {
+        lc.yawObject.rotation.y   = THREE.MathUtils.degToRad(-iv.yaw);
+        lc.pitchObject.rotation.x = THREE.MathUtils.degToRad(iv.pitch);
+      } else {
+        cam.setAttribute('rotation', { x: iv.pitch, y: -iv.yaw, z: 0 });
+      }
+    }, 100);
+
+    // Update HUD
+    document.getElementById('hud-text').setAttribute('value', scene.title || '');
+    document.getElementById('scene-hud').setAttribute('visible', 'true');
+
+    // Render hotspots
+    renderHotspots(scene);
+
+    // Fade in (small delay so sky texture has a moment to load)
+    await new Promise(r => setTimeout(r, 200));
+    await animateFade(1, 0, 600);
+
+    state.currentSceneId = sceneId;
+    state.transitioning = false;
+  }
+
+  // ── Bootstrap ─────────────────────────────────────────────────────
+  const sceneEl = document.querySelector('a-scene');
+
+  function init() {
+    // Wire up close button
+    const closeBtn = document.getElementById('card-close');
+    closeBtn.addEventListener('click',   closeInfoCard);
+    closeBtn.addEventListener('fusing',  closeInfoCard);
+
+    fetch('scenes.json')
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(data => {
+        state.data = data;
+        // Hide overlay
+        const overlay = document.getElementById('overlay');
+        overlay.classList.add('hidden');
+        setTimeout(() => overlay.remove(), 500);
+
+        loadScene(data.scenes[0].id, true);
+      })
+      .catch(err => {
+        console.error('Failed to load scenes.json', err);
+        document.getElementById('overlay').textContent = 'Error loading tour data.';
+      });
+  }
+
+  if (sceneEl.hasLoaded) {
+    init();
+  } else {
+    sceneEl.addEventListener('loaded', init);
+  }
+</script>
+</body>
+</html>
