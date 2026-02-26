@@ -600,6 +600,7 @@
       data: null,
       viewer: null,
       currentSceneId: null,
+      lastRenderedSceneId: null,
       renderedHotspots: [],
       debug: false,
       addMode: false,
@@ -673,11 +674,12 @@
       return {
         default: {
           firstScene: firstSceneId,
+          type: "equirectangular",
+          autoLoad: data.settings?.autoLoad ?? true,
+          showControls: data.settings?.showControls ?? false,
+          sceneFadeDuration: data.settings?.sceneFadeDuration ?? 1000,
           maxHfov: data.settings?.maxHfov ?? 120
         },
-        autoLoad: data.settings?.autoLoad ?? true,
-        showControls: data.settings?.showControls ?? false,
-        sceneFadeDuration: data.settings?.sceneFadeDuration ?? 1000,
         scenes: scenesConfig
       };
     }
@@ -708,8 +710,9 @@
     }
 
     function clearHotspots() {
-      // Get scene ID directly from Pannellum viewer (not our state)
-      const sceneId = state.viewer.getScene();
+      // Remove hotspots from the scene they were actually added to,
+      // not the current scene (which may have already changed).
+      const sceneId = state.lastRenderedSceneId || state.viewer.getScene();
       state.renderedHotspots.forEach(id => {
         try {
           state.viewer.removeHotSpot(id, sceneId);
@@ -816,6 +819,7 @@
           addMachineHotspot(hotspot);
         }
       });
+      state.lastRenderedSceneId = state.currentSceneId;
       refreshHotspotList();
     }
 
@@ -1124,10 +1128,14 @@
           });
 
           state.viewer.on("scenechange", (sceneId) => {
+            // Clear hotspots BEFORE updating currentSceneId so
+            // clearHotspots removes them from the old (correct) scene.
+            clearHotspots();
             state.currentSceneId = sceneId;
             closeMachinePanel();
             updateStats();
-            renderHotspots();
+            // Don't render hotspots here — wait for the 'load' event
+            // which fires once the new scene is fully ready.
           });
 
           populateTargetScenes();
