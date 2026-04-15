@@ -449,6 +449,26 @@
       margin-bottom: 16px !important;
     }
 
+    .intro-tips {
+      margin: 0 0 18px !important;
+      padding-left: 20px;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: var(--ink-soft);
+    }
+
+    .intro-tips li {
+      margin-bottom: 6px;
+    }
+
+    .intro-tips li:last-child {
+      margin-bottom: 0;
+    }
+
+    .intro-tips strong {
+      color: var(--ink);
+    }
+
     .intro-button {
       border: none;
       border-radius: 999px;
@@ -750,6 +770,13 @@
           <p class="intro-eyebrow">How To Explore</p>
           <h2 class="intro-title" id="intro-title">Click on objects to explore</h2>
           <p class="intro-location" id="intro-location">University of Arizona Optical Sciences Micro/Nano Fabrication Cleanroom</p>
+          <ul class="intro-tips">
+            <li><strong>Look around:</strong> click and drag inside the panorama to pan.</li>
+            <li><strong>Zoom:</strong> scroll the mouse wheel or pinch on touch devices.</li>
+            <li><strong>Interact:</strong> click a highlighted object to open its info panel.</li>
+            <li><strong>Navigate:</strong> use the scene list on the left or the floor plan minimap to jump between rooms.</li>
+            <li><strong>Compatible with:</strong> desktop and mobile browsers. For VR, open the WebXR version at <a href="webxr.html">webxr.html</a>.</li>
+          </ul>
           <button class="intro-button" id="dismiss-intro" type="button">Start Tour</button>
         </div>
       </div>
