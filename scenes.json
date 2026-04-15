@@ -2,14 +2,57 @@
   "ui": {
     "title": "Cleanroom Tour",
     "subtitle": "Explore gowning, tooling, and process stations",
-    "hudReady": true
+    "hudReady": true,
+    "locationLabel": "University of Arizona Optical Sciences Micro/Nano Fabrication Cleanroom",
+    "interactionHint": "Click or gaze at objects to explore"
   },
   "settings": {
     "autoLoad": true,
     "sceneFadeDuration": 900,
     "showControls": false,
     "hfov": 105,
-    "maxHfov": 120
+    "maxHfov": 120,
+    "webxrAlignment": {
+      "transitionViewMode": "initial",
+      "default": {
+        "cameraYawOffset": -90,
+        "cameraPitchOffset": 0,
+        "hotspotYawOffset": -90,
+        "hotspotPitchOffset": 0
+      },
+      "byScene": {
+        "gowning": {
+          "cameraYawOffset": -90,
+          "cameraPitchOffset": 0,
+          "hotspotYawOffset": -90,
+          "hotspotPitchOffset": 0
+        },
+        "ebd-1": {
+          "cameraYawOffset": -90,
+          "cameraPitchOffset": 0,
+          "hotspotYawOffset": -90,
+          "hotspotPitchOffset": 0
+        },
+        "ebd-2": {
+          "cameraYawOffset": -90,
+          "cameraPitchOffset": 0,
+          "hotspotYawOffset": -90,
+          "hotspotPitchOffset": 0
+        },
+        "wetlab-1": {
+          "cameraYawOffset": -90,
+          "cameraPitchOffset": 0,
+          "hotspotYawOffset": -90,
+          "hotspotPitchOffset": 0
+        },
+        "ebl": {
+          "cameraYawOffset": -90,
+          "cameraPitchOffset": 0,
+          "hotspotYawOffset": -90,
+          "hotspotPitchOffset": 0
+        }
+      }
+    }
   },
   "scenes": [
     {

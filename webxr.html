@@ -1,511 +1,1861 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <title>Cleanroom Tour — WebXR</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cleanroom Tour WebXR</title>
   <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
   <style>
-    html, body { margin: 0; padding: 0; background: #10181f; overflow: hidden; }
-    #overlay {
-      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      display: flex; align-items: center; justify-content: center;
-      background: #10181f; color: #f5f2ec;
-      font-family: monospace; font-size: 1.2rem;
-      z-index: 999; transition: opacity 0.4s;
+    :root {
+      --accent-orange: #e15a1c;
+      --accent-teal: #0f7a8b;
+      --accent-gold: #f3b43f;
+      --ink-dark: #10181f;
+      --paper-cream: #f5f2ec;
+      --card-bg: #1a2530;
     }
-    #overlay.hidden { opacity: 0; pointer-events: none; }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 20% 20%, #1f2f3c 0%, #10181f 65%, #091015 100%);
+      font-family: "Segoe UI", sans-serif;
+    }
+
+    #xr-scene {
+      width: 100%;
+      height: 100%;
+    }
+
+    .overlay-banner {
+      position: fixed;
+      z-index: 8;
+      left: 50%;
+      top: 12px;
+      transform: translateX(-50%);
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(16, 24, 31, 0.8);
+      color: var(--paper-cream);
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+      border: 1px solid rgba(245, 242, 236, 0.22);
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay-banner.error {
+      background: rgba(128, 18, 18, 0.88);
+      border-color: rgba(255, 240, 240, 0.35);
+    }
+
+    .location-banner {
+      left: 12px;
+      top: 12px;
+      transform: none;
+      max-width: min(420px, calc(100vw - 24px));
+      font-weight: 600;
+      background: rgba(16, 24, 31, 0.72);
+    }
+
+    .intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 24px;
+      background: linear-gradient(180deg, rgba(9, 16, 21, 0.72), rgba(9, 16, 21, 0.38));
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+    }
+
+    .intro-overlay.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .intro-card {
+      width: min(420px, 100%);
+      margin-top: 24px;
+      padding: 22px 22px 20px;
+      border-radius: 18px;
+      border: 1px solid rgba(245, 242, 236, 0.18);
+      background: rgba(16, 24, 31, 0.96);
+      color: var(--paper-cream);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(10px);
+    }
+
+    .intro-card p {
+      margin: 0;
+    }
+
+    .intro-eyebrow {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #8de8f4;
+      margin-bottom: 12px;
+    }
+
+    .intro-title {
+      margin: 0 0 10px;
+      font-size: 1.4rem;
+      line-height: 1.1;
+      font-weight: 700;
+    }
+
+    .intro-location {
+      color: #c6d2db;
+      font-size: 0.94rem;
+      line-height: 1.45;
+      margin-bottom: 16px !important;
+    }
+
+    .intro-button {
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent-orange), #c94e15);
+      color: #fff;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 12px 24px rgba(225, 90, 28, 0.25);
+    }
+
+    .debug-align-panel {
+      position: fixed;
+      z-index: 10;
+      top: 12px;
+      right: 12px;
+      width: min(560px, calc(100vw - 24px));
+      max-height: calc(100vh - 24px);
+      overflow: auto;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(9, 16, 21, 0.9);
+      border: 1px solid rgba(245, 242, 236, 0.24);
+      color: var(--paper-cream);
+      font-size: 12px;
+      line-height: 1.4;
+      font-family: "Courier New", monospace;
+      backdrop-filter: blur(4px);
+    }
+
+    .debug-align-panel table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+    }
+
+    .debug-align-panel th,
+    .debug-align-panel td {
+      border-bottom: 1px solid rgba(245, 242, 236, 0.14);
+      padding: 4px 5px;
+      text-align: left;
+      vertical-align: top;
+      word-break: break-word;
+    }
+
+    .debug-align-panel th {
+      color: #f3b43f;
+      font-weight: 600;
+    }
+
+    .debug-align-panel button {
+      border: 1px solid rgba(245, 242, 236, 0.28);
+      background: rgba(245, 242, 236, 0.12);
+      color: var(--paper-cream);
+      border-radius: 4px;
+      font-size: 11px;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+
+    .debug-align-panel .on-screen {
+      color: #7ff5a8;
+      font-weight: 600;
+    }
+
+    .debug-align-panel .off-screen {
+      color: #ffadad;
+      font-weight: 600;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .machine-overlay {
+      position: fixed;
+      z-index: 11;
+      right: 12px;
+      bottom: 12px;
+      width: min(460px, calc(100vw - 24px));
+      max-height: min(72vh, 680px);
+      overflow: auto;
+      border-radius: 12px;
+      border: 1px solid rgba(245, 242, 236, 0.22);
+      background: rgba(16, 24, 31, 0.94);
+      color: #e8e0d0;
+      padding: 12px;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+    }
+
+    .machine-overlay[hidden] {
+      display: none;
+    }
+
+    .machine-overlay-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .machine-overlay-title {
+      margin: 0;
+      color: #e15a1c;
+      font-size: 16px;
+      line-height: 1.3;
+      font-weight: 600;
+    }
+
+    .machine-overlay-close {
+      border: 1px solid rgba(245, 242, 236, 0.28);
+      background: rgba(245, 242, 236, 0.12);
+      color: #f5f2ec;
+      border-radius: 8px;
+      cursor: pointer;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .machine-overlay-image {
+      width: 100%;
+      max-height: min(38vh, 220px);
+      object-fit: contain;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      display: block;
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    .machine-overlay-body {
+      margin: 0;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      font-size: 13px;
+      font-family: "Segoe UI", sans-serif;
+    }
+
+    @media (max-width: 760px) {
+      .machine-overlay {
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-height: 58vh;
+      }
+
+      .intro-overlay {
+        padding: 16px;
+      }
+
+      .intro-card {
+        margin-top: 16px;
+      }
+    }
   </style>
 </head>
 <body>
+  <div id="status-banner" class="overlay-banner">Loading Cleanroom Tour...</div>
+  <div id="error-banner" class="overlay-banner error" style="display: none;"></div>
+  <div id="location-banner" class="overlay-banner location-banner">University of Arizona Optical Sciences Micro/Nano Fabrication Cleanroom</div>
+  <div id="intro-overlay" class="intro-overlay" hidden>
+    <div class="intro-card" role="dialog" aria-modal="true" aria-labelledby="intro-title" aria-describedby="intro-location">
+      <p class="intro-eyebrow">How To Explore</p>
+      <h2 id="intro-title" class="intro-title">Click or gaze at objects to explore</h2>
+      <p id="intro-location" class="intro-location">University of Arizona Optical Sciences Micro/Nano Fabrication Cleanroom</p>
+      <button id="dismiss-intro" class="intro-button" type="button">Start Tour</button>
+    </div>
+  </div>
+  <div id="debug-align-panel" class="debug-align-panel" style="display: none;">
+    <div id="debug-align-summary"></div>
+    <table>
+      <thead>
+        <tr>
+          <th>Label</th>
+          <th>Type</th>
+          <th>Raw P/Y</th>
+          <th>Eff P/Y</th>
+          <th>Screen XY</th>
+          <th>Target/Action</th>
+          <th>On</th>
+          <th>Focus</th>
+        </tr>
+      </thead>
+      <tbody id="debug-align-rows"></tbody>
+    </table>
+  </div>
+  <aside id="machine-overlay" class="machine-overlay" hidden>
+    <div class="machine-overlay-header">
+      <h3 id="machine-overlay-title" class="machine-overlay-title">Machine Info</h3>
+      <button id="machine-overlay-close" class="machine-overlay-close" type="button">Close</button>
+    </div>
+    <img id="machine-overlay-image" class="machine-overlay-image" alt="" hidden />
+    <p id="machine-overlay-body" class="machine-overlay-body"></p>
+  </aside>
+  <span class="sr-only" id="sr-status" aria-live="polite"></span>
 
-<div id="overlay">Loading Cleanroom Tour…</div>
+  <a-scene
+    id="xr-scene"
+    background="color: #10181f"
+    webxr="requiredFeatures: local-floor; optionalFeatures: bounded-floor"
+    vr-mode-ui="enabled: true"
+    renderer="colorManagement: true; physicallyCorrectLights: false"
+  >
+    <a-assets id="assets"></a-assets>
 
-<a-scene
-  background="color: #10181f"
-  webxr="requiredFeatures: local-floor; optionalFeatures: bounded-floor"
-  vr-mode-ui="enabled: true"
->
-  <a-assets id="assets"></a-assets>
+    <a-sky id="sky" src="" radius="40"></a-sky>
 
-  <!-- Panorama sphere -->
-  <a-sky id="sky" src=""></a-sky>
+    <a-entity id="rig" position="0 0 0">
+      <a-sphere
+        id="fade-sphere"
+        radius="0.5"
+        material="color: #000000; opacity: 1; side: back; shader: flat; transparent: true"
+      ></a-sphere>
 
-  <a-entity id="rig" position="0 0 0">
-    <!-- Fade overlay sphere (inside-facing, used for transition fade-to-black) -->
-    <a-sphere
-      id="fade-sphere"
-      radius="0.5"
-      material="color: #000000; opacity: 1; side: back; shader: flat; transparent: true"
-    ></a-sphere>
+      <a-camera id="cam" look-controls wasd-controls="enabled: false" position="0 0 0">
+        <a-cursor
+          id="cursor"
+          fuse="true"
+          fuse-timeout="1500"
+          raycaster="objects: .interactive; far: 20"
+          geometry="primitive: ring; radiusInner: 0.014; radiusOuter: 0.02"
+          material="color: white; shader: flat; opacity: 0.9"
+          animation__fusing="property: scale; startEvents: fusing; easing: easeInCubic; dur: 1500; from: 1 1 1; to: 0.1 0.1 0.1"
+          animation__mouseleave="property: scale; startEvents: mouseleave; easing: easeInCubic; dur: 200; to: 1 1 1"
+          animation__click="property: scale; startEvents: click; easing: easeInCubic; dur: 150; from: 0.1 0.1 0.1; to: 1 1 1"
+        ></a-cursor>
+      </a-camera>
+    </a-entity>
 
-    <a-camera id="cam" look-controls wasd-controls="enabled: false" position="0 0 0">
-      <!-- Gaze cursor with fuse dwell -->
-      <a-cursor
-        id="cursor"
-        fuse="true"
-        fuse-timeout="1500"
-        raycaster="objects: .interactive; far: 20"
-        geometry="primitive: ring; radiusInner: 0.014; radiusOuter: 0.02"
-        material="color: white; shader: flat; opacity: 0.9"
-        animation__fusing="
-          property: scale;
-          startEvents: fusing;
-          easing: easeInCubic;
-          dur: 1500;
-          from: 1 1 1;
-          to: 0.1 0.1 0.1"
-        animation__mouseleave="
-          property: scale;
-          startEvents: mouseleave;
-          easing: easeInCubic;
-          dur: 200;
-          to: 1 1 1"
-        animation__click="
-          property: scale;
-          startEvents: click;
-          easing: easeInCubic;
-          dur: 150;
-          from: 0.1 0.1 0.1;
-          to: 1 1 1"
-      ></a-cursor>
-    </a-camera>
-  </a-entity>
-
-  <!-- VR controller laser pointers -->
-  <a-entity laser-controls="hand: right"
-    raycaster="objects: .interactive; far: 20; showLine: true"
-  ></a-entity>
-  <a-entity laser-controls="hand: left"
-    raycaster="objects: .interactive; far: 20; showLine: true"
-  ></a-entity>
-
-  <!-- Container for dynamically created hotspot entities -->
-  <a-entity id="hotspot-container"></a-entity>
-
-  <!-- Scene title HUD: floating label at upper front of sphere -->
-  <a-entity id="scene-hud" position="0 3.2 -6" visible="false">
-    <a-plane
-      width="6" height="0.55"
-      color="#10181f" opacity="0.72"
-      shader="flat"
-    ></a-plane>
-    <a-text
-      id="hud-text"
-      value=""
-      align="center"
-      color="#f5f2ec"
-      width="5.5"
-      position="0 0 0.01"
-    ></a-text>
-  </a-entity>
-
-  <!-- Machine info card (hidden until a machine hotspot is activated) -->
-  <a-entity id="info-card" visible="false" position="0 0 -3">
-    <!-- Card background -->
-    <a-plane
-      id="card-bg"
-      width="2.2" height="2.8"
-      color="#1a2530" opacity="0.95"
-      shader="flat"
-    ></a-plane>
-
-    <!-- Title -->
-    <a-text
-      id="card-title"
-      value=""
-      align="center"
-      color="#e15a1c"
-      width="2"
-      wrap-count="28"
-      anchor="center"
-      position="0 1.2 0.02"
-    ></a-text>
-
-    <!-- Hero image (set src dynamically; hidden if no image) -->
-    <a-image
-      id="card-image"
-      width="2" height="0.9"
-      position="0 0.45 0.02"
-      visible="false"
-    ></a-image>
-
-    <!-- Body text -->
-    <a-text
-      id="card-body"
-      value=""
-      align="left"
-      color="#e8e0d0"
-      width="1.9"
-      wrap-count="38"
-      line-height="1.5"
-      position="-0.95 -0.2 0.02"
-    ></a-text>
-
-    <!-- Divider line -->
-    <a-plane
-      width="2" height="0.01"
-      color="#e15a1c" opacity="0.5"
-      position="0 -1.18 0.02"
-    ></a-plane>
-
-    <!-- Close button -->
     <a-entity
-      id="card-close"
-      class="interactive"
-      position="0 -1.3 0.02"
-    >
+      laser-controls="hand: right"
+      raycaster="objects: .interactive; far: 20; showLine: true"
+    ></a-entity>
+    <a-entity
+      laser-controls="hand: left"
+      raycaster="objects: .interactive; far: 20; showLine: true"
+    ></a-entity>
+    <a-entity
+      id="mouse-cursor"
+      cursor="rayOrigin: mouse; fuse: false"
+      raycaster="objects: .interactive; far: 50"
+    ></a-entity>
+
+    <a-entity id="hotspot-container"></a-entity>
+
+    <a-entity id="scene-hud" position="0 3.2 -6" visible="false">
       <a-plane
-        width="0.9" height="0.28"
-        color="#e15a1c" opacity="0.85"
+        width="6"
+        height="0.55"
+        color="#10181f"
+        opacity="0.72"
         shader="flat"
+        material="side: double"
       ></a-plane>
       <a-text
-        value="X  Close"
+        id="hud-text"
+        value=""
         align="center"
-        color="#ffffff"
-        width="0.8"
+        color="#f5f2ec"
+        width="5.5"
         position="0 0 0.01"
       ></a-text>
     </a-entity>
-  </a-entity>
 
-</a-scene>
+    <a-entity id="vr-intro-card" visible="false" position="0 0 -2.35">
+      <a-plane
+        width="2.55"
+        height="1.8"
+        color="#10181f"
+        opacity="0.96"
+        shader="flat"
+        material="side: double"
+      ></a-plane>
+      <a-text
+        value="How To Explore"
+        align="center"
+        color="#8de8f4"
+        width="2.3"
+        position="0 0.62 0.02"
+      ></a-text>
+      <a-text
+        id="vr-intro-title"
+        value="Click or gaze at objects to explore"
+        align="center"
+        color="#f5f2ec"
+        width="2.15"
+        wrap-count="22"
+        position="0 0.23 0.02"
+      ></a-text>
+      <a-text
+        id="vr-intro-location"
+        value="University of Arizona Optical Sciences Micro/Nano Fabrication Cleanroom"
+        align="center"
+        color="#c6d2db"
+        width="2.05"
+        wrap-count="30"
+        position="0 -0.28 0.02"
+      ></a-text>
+      <a-entity
+        id="vr-intro-start"
+        class="interactive"
+        position="0 -0.7 0.02"
+        geometry="primitive: plane; width: 1.05; height: 0.32"
+        material="transparent: true; opacity: 0; side: double; depthWrite: false"
+      >
+        <a-plane
+          width="1.05"
+          height="0.32"
+          color="#e15a1c"
+          opacity="0.96"
+          shader="flat"
+          material="side: double"
+        ></a-plane>
+        <a-text
+          value="Start Tour"
+          align="center"
+          color="#ffffff"
+          width="1"
+          position="0 0 0.01"
+        ></a-text>
+      </a-entity>
+    </a-entity>
 
-<script>
-  // ── look-at component (removed from A-Frame core in 1.x) ──────────
-  AFRAME.registerComponent('look-at', {
-    schema: { default: '' },
-    tick: function () {
-      const target = this.el.sceneEl.querySelector(this.data);
-      if (!target) return;
-      const pos = new THREE.Vector3();
-      target.object3D.getWorldPosition(pos);
-      this.el.object3D.lookAt(pos);
-    }
-  });
+    <a-entity id="info-card" visible="false" position="0 0 -3">
+      <a-plane
+        id="card-bg"
+        width="2.2"
+        height="2.8"
+        color="#1a2530"
+        opacity="0.95"
+        shader="flat"
+        material="side: double"
+      ></a-plane>
 
-  // ── Coordinate conversion ─────────────────────────────────────────
-  function pitchYawToPosition(pitch, yaw, radius = 10) {
-    const pr = pitch * Math.PI / 180;
-    const yr = yaw  * Math.PI / 180;
-    return {
-      x:  radius * Math.cos(pr) * Math.sin(-yr),
-      y:  radius * Math.sin(pr),
-      z: -radius * Math.cos(pr) * Math.cos(yr)
-    };
-  }
+      <a-text
+        id="card-title"
+        value=""
+        align="center"
+        color="#e15a1c"
+        width="2"
+        wrap-count="28"
+        anchor="center"
+        position="0 1.2 0.02"
+      ></a-text>
 
-  // ── State ─────────────────────────────────────────────────────────
-  const state = {
-    data: null,
-    currentSceneId: null,
-    transitioning: false,
-    infoCardOpen: false,
-    addedImages: new Set()   // track panoramas already in <a-assets>
-  };
+      <a-image
+        id="card-image"
+        width="2"
+        height="0.9"
+        position="0 0.45 0.02"
+        visible="false"
+      ></a-image>
 
-  // ── Fade helper ───────────────────────────────────────────────────
-  function animateFade(from, to, dur) {
-    return new Promise(resolve => {
-      const sphere = document.getElementById('fade-sphere');
-      sphere.setAttribute('animation',
-        `property: material.opacity; from: ${from}; to: ${to}; dur: ${dur}; easing: easeInOutQuad`
-      );
-      setTimeout(resolve, dur);
+      <a-text
+        id="card-body"
+        value=""
+        align="left"
+        baseline="top"
+        color="#e8e0d0"
+        width="1.9"
+        wrap-count="38"
+        line-height="55"
+        position="-0.95 0.8 0.02"
+      ></a-text>
+
+      <a-plane
+        width="2"
+        height="0.01"
+        color="#e15a1c"
+        opacity="0.5"
+        position="0 -1.18 0.02"
+        material="side: double"
+      ></a-plane>
+
+      <a-entity
+        id="card-close"
+        class="interactive"
+        position="0 -1.3 0.02"
+        geometry="primitive: plane; width: 0.9; height: 0.28"
+        material="transparent: true; opacity: 0; side: double; depthWrite: false"
+      >
+        <a-plane
+          width="0.9"
+          height="0.28"
+          color="#e15a1c"
+          opacity="0.85"
+          shader="flat"
+          material="side: double"
+        ></a-plane>
+        <a-text
+          value="X  Close"
+          align="center"
+          color="#ffffff"
+          width="0.8"
+          position="0 0 0.01"
+        ></a-text>
+      </a-entity>
+    </a-entity>
+
+    <a-text
+      id="loading-text"
+      value="Loading Cleanroom Tour..."
+      align="center"
+      color="#f5f2ec"
+      width="5"
+      position="0 0 -4"
+    ></a-text>
+  </a-scene>
+
+  <script>
+    const URL_PARAMS = new URLSearchParams(window.location.search);
+    const DEBUG_ALIGN_ENABLED = URL_PARAMS.get("debugAlign") === "1";
+    const QUERY_TRANSITION_VIEW_MODE = URL_PARAMS.get("transitionView");
+    const TRANSITION_VIEW_MODES = new Set(["same", "initial"]);
+    const WEBXR_ONBOARDING_KEY = "pano-viewer.webxr.intro-dismissed";
+    const DEFAULT_ALIGNMENT = Object.freeze({
+      cameraYawOffset: 0,
+      cameraPitchOffset: 0,
+      hotspotYawOffset: 0,
+      hotspotPitchOffset: 0
     });
-  }
 
-  // ── Close info card ───────────────────────────────────────────────
-  function closeInfoCard() {
-    document.getElementById('info-card').setAttribute('visible', 'false');
-    state.infoCardOpen = false;
-  }
+    const state = {
+      data: null,
+      currentSceneId: null,
+      transitioning: false,
+      infoCardOpen: false,
+      preloadedPanoramas: new Set(),
+      cardRequestId: 0,
+      renderedHotspots: [],
+      debugIntervalId: null,
+      desktopRaycaster: new THREE.Raycaster(),
+      desktopPointer: new THREE.Vector2(),
+      desktopClickBound: false,
+      currentHfov: null,
+      panoramaAnchorPosition: new THREE.Vector3(),
+      cameraWorldPosition: new THREE.Vector3()
+    };
 
-  // ── Open machine info card ────────────────────────────────────────
-  function openMachineCard(hotspot) {
-    if (state.infoCardOpen) closeInfoCard();
+    const els = {
+      scene: null,
+      assets: null,
+      sky: null,
+      cam: null,
+      cursor: null,
+      mouseCursor: null,
+      hotspotContainer: null,
+      hud: null,
+      hudText: null,
+      vrIntroCard: null,
+      vrIntroTitle: null,
+      vrIntroLocation: null,
+      vrIntroStart: null,
+      infoCard: null,
+      cardTitle: null,
+      cardImage: null,
+      cardBody: null,
+      cardClose: null,
+      fadeSphere: null,
+      loadingText: null,
+      statusBanner: null,
+      errorBanner: null,
+      locationBanner: null,
+      introOverlay: null,
+      introTitle: null,
+      introLocation: null,
+      dismissIntro: null,
+      srStatus: null,
+      debugPanel: null,
+      debugSummary: null,
+      debugRows: null,
+      machineOverlay: null,
+      machineOverlayTitle: null,
+      machineOverlayImage: null,
+      machineOverlayBody: null,
+      machineOverlayClose: null
+    };
 
-    const card  = document.getElementById('info-card');
-    const title = document.getElementById('card-title');
-    const image = document.getElementById('card-image');
-    const body  = document.getElementById('card-body');
-
-    // Position card 3 m in front of current camera look direction
-    const cam = document.getElementById('cam');
-    const camWorldDir = new THREE.Vector3();
-    cam.object3D.getWorldDirection(camWorldDir);
-    const camWorldPos = new THREE.Vector3();
-    cam.object3D.getWorldPosition(camWorldPos);
-    const cardPos = camWorldPos.clone().add(camWorldDir.clone().multiplyScalar(3));
-    card.setAttribute('position', `${cardPos.x.toFixed(3)} ${cardPos.y.toFixed(3)} ${cardPos.z.toFixed(3)}`);
-    card.object3D.lookAt(camWorldPos);
-
-    title.setAttribute('value', hotspot.label || 'Machine Info');
-
-    if (!hotspot.htmlFile) {
-      image.setAttribute('visible', 'false');
-      body.setAttribute('position', '-0.95 0.1 0.02');
-      body.setAttribute('value', 'No description available.');
-      card.setAttribute('visible', 'true');
-      state.infoCardOpen = true;
-      return;
+    function readLocalFlag(key) {
+      try {
+        return window.localStorage.getItem(key) === "1";
+      } catch (error) {
+        return false;
+      }
     }
 
-    fetch(hotspot.htmlFile)
-      .then(r => r.ok ? r.text() : Promise.reject(r.status))
-      .then(html => {
-        const doc = new DOMParser().parseFromString(html, 'text/html');
+    function writeLocalFlag(key) {
+      try {
+        window.localStorage.setItem(key, "1");
+      } catch (error) {}
+    }
 
-        const h3 = doc.querySelector('h3');
-        if (h3) title.setAttribute('value', h3.textContent.trim());
+    function normalizeTransitionViewMode(mode) {
+      return TRANSITION_VIEW_MODES.has(mode) ? mode : null;
+    }
 
-        const img = doc.querySelector('img');
-        if (img && img.getAttribute('src')) {
-          const imgSrc = img.getAttribute('src');
-          image.setAttribute('src', imgSrc);
-          image.setAttribute('visible', 'true');
-          body.setAttribute('position', '-0.95 -0.55 0.02');
+    function getTransitionViewMode() {
+      const forcedMode = normalizeTransitionViewMode(QUERY_TRANSITION_VIEW_MODE);
+      if (forcedMode) return forcedMode;
+
+      const configuredMode = normalizeTransitionViewMode(state.data?.settings?.webxrAlignment?.transitionViewMode);
+      return configuredMode || "same";
+    }
+
+    function setStatus(message) {
+      if (els.statusBanner) {
+        els.statusBanner.textContent = message;
+      }
+      if (els.srStatus) {
+        els.srStatus.textContent = message;
+      }
+    }
+
+    function setError(message) {
+      if (!els.errorBanner) return;
+      if (!message) {
+        els.errorBanner.style.display = "none";
+        els.errorBanner.textContent = "";
+        return;
+      }
+      els.errorBanner.textContent = message;
+      els.errorBanner.style.display = "block";
+      setStatus(message);
+    }
+
+    function showIntroOverlay() {
+      if (!els.introOverlay || readLocalFlag(WEBXR_ONBOARDING_KEY)) return;
+      els.introOverlay.hidden = false;
+      requestAnimationFrame(() => {
+        els.introOverlay.classList.add("visible");
+      });
+    }
+
+    function hideIntroOverlay(persist = false) {
+      if (!els.introOverlay) return;
+      els.introOverlay.classList.remove("visible");
+      els.introOverlay.hidden = true;
+      if (els.vrIntroCard) {
+        els.vrIntroCard.setAttribute("visible", "false");
+      }
+      if (persist) {
+        writeLocalFlag(WEBXR_ONBOARDING_KEY);
+      }
+      if (state.currentSceneId) {
+        const scene = getSceneById(state.currentSceneId);
+        setStatus(`Viewing: ${scene?.title || state.currentSceneId}`);
+      }
+    }
+
+    function placeVrIntroCardInView() {
+      const cameraObj = els.cam?.getObject3D("camera");
+      if (!els.vrIntroCard || !cameraObj) return;
+      if (els.vrIntroCard.parentElement !== els.scene) {
+        els.scene.appendChild(els.vrIntroCard);
+      }
+
+      const camWorldPos = new THREE.Vector3();
+      const camWorldDir = new THREE.Vector3();
+      cameraObj.getWorldPosition(camWorldPos);
+      cameraObj.getWorldDirection(camWorldDir);
+
+      const cardPos = camWorldPos.clone()
+        .add(camWorldDir.multiplyScalar(2.35))
+        .add(new THREE.Vector3(0, -0.05, 0));
+
+      els.vrIntroCard.setAttribute("position", `${cardPos.x} ${cardPos.y} ${cardPos.z}`);
+      els.vrIntroCard.object3D.lookAt(camWorldPos);
+    }
+
+    function showVrIntroCard() {
+      if (!els.scene?.is("vr-mode") || !els.vrIntroCard || readLocalFlag(WEBXR_ONBOARDING_KEY)) return;
+      placeVrIntroCardInView();
+      els.vrIntroCard.setAttribute("visible", "true");
+      setStatus("Gaze at Start Tour to begin");
+    }
+
+    function setMachineOverlayVisible(visible) {
+      if (!els.machineOverlay) return;
+      els.machineOverlay.hidden = !visible;
+    }
+
+    function setMachineOverlayContent({ title, body, imageSrc }) {
+      if (!els.machineOverlayTitle || !els.machineOverlayBody || !els.machineOverlayImage) return;
+      els.machineOverlayTitle.textContent = title || "Machine Info";
+      els.machineOverlayBody.textContent = body || "";
+
+      if (imageSrc) {
+        els.machineOverlayImage.src = imageSrc;
+        els.machineOverlayImage.hidden = false;
+      } else {
+        els.machineOverlayImage.hidden = true;
+        els.machineOverlayImage.removeAttribute("src");
+      }
+    }
+
+    function wait(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function normalizeAngle(deg) {
+      let n = Number(deg) || 0;
+      while (n <= -180) n += 360;
+      while (n > 180) n -= 360;
+      return n;
+    }
+
+    function clampPitch(deg) {
+      const n = Number(deg) || 0;
+      return Math.max(-89.9, Math.min(89.9, n));
+    }
+
+    function clampHfov(deg) {
+      const n = Number(deg);
+      if (!Number.isFinite(n)) return null;
+      return Math.max(30, Math.min(150, n));
+    }
+
+    function getAspectRatio() {
+      const canvas = els.scene?.canvas;
+      if (canvas && canvas.clientHeight > 0) {
+        return canvas.clientWidth / canvas.clientHeight;
+      }
+      if (window.innerHeight > 0) {
+        return window.innerWidth / window.innerHeight;
+      }
+      return 1;
+    }
+
+    function hfovToVfov(hfovDeg, aspect) {
+      const h = clampHfov(hfovDeg);
+      if (h === null || !Number.isFinite(aspect) || aspect <= 0) return null;
+      const vfovRad = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(h) / 2) / aspect);
+      return THREE.MathUtils.radToDeg(vfovRad);
+    }
+
+    function vfovToHfov(vfovDeg, aspect) {
+      const v = Number(vfovDeg);
+      if (!Number.isFinite(v) || !Number.isFinite(aspect) || aspect <= 0) return null;
+      const hfovRad = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(v) / 2) * aspect);
+      return THREE.MathUtils.radToDeg(hfovRad);
+    }
+
+    function coerceAlignment(raw, options = {}) {
+      const partial = Boolean(options.partial);
+      const src = (raw && typeof raw === "object") ? raw : null;
+      const out = {};
+
+      if (!src) {
+        if (!partial) {
+          Object.keys(DEFAULT_ALIGNMENT).forEach(key => {
+            out[key] = 0;
+          });
+        }
+        return out;
+      }
+
+      Object.keys(DEFAULT_ALIGNMENT).forEach(key => {
+        if (!(key in src)) {
+          if (!partial) out[key] = 0;
+          return;
+        }
+        const value = Number(src[key]);
+        if (Number.isFinite(value)) {
+          out[key] = value;
+        } else if (!partial) {
+          out[key] = 0;
+        }
+      });
+
+      return out;
+    }
+
+    function getSceneById(sceneId) {
+      return state.data?.scenes?.find(scene => scene.id === sceneId) || null;
+    }
+
+    function getSceneAlignment(sceneId) {
+      const cfg = state.data?.settings?.webxrAlignment || {};
+      const defaults = coerceAlignment(cfg.default, { partial: true });
+      const perScene = coerceAlignment(cfg.byScene?.[sceneId], { partial: true });
+      return {
+        ...DEFAULT_ALIGNMENT,
+        ...defaults,
+        ...perScene
+      };
+    }
+
+    function applyAlignmentToCamera(initialView, align) {
+      const rawPitch = Number(initialView?.pitch) || 0;
+      const rawYaw = Number(initialView?.yaw) || 0;
+      return {
+        rawPitch,
+        rawYaw,
+        effectivePitch: clampPitch(rawPitch + align.cameraPitchOffset),
+        effectiveYaw: normalizeAngle(rawYaw + align.cameraYawOffset)
+      };
+    }
+
+    function applyAlignmentToHotspot(hotspot, align) {
+      const rawPitch = Number(hotspot?.pitch) || 0;
+      const rawYaw = Number(hotspot?.yaw) || 0;
+      return {
+        rawPitch,
+        rawYaw,
+        effectivePitch: clampPitch(rawPitch + align.hotspotPitchOffset),
+        effectiveYaw: normalizeAngle(rawYaw + align.hotspotYawOffset)
+      };
+    }
+
+    // Pannellum stores hotspot pitch/yaw in panorama-space angles; A-Frame hotspots are world entities.
+    // Convert the same angular coordinates to a 3D direction so both viewers share one hotspot source-of-truth.
+    function pitchYawToPosition(pitch, yaw, radius = 10) {
+      const pr = pitch * Math.PI / 180;
+      const yr = yaw * Math.PI / 180;
+      return {
+        x: radius * Math.cos(pr) * Math.sin(yr),
+        y: radius * Math.sin(pr),
+        z: -radius * Math.cos(pr) * Math.cos(yr)
+      };
+    }
+
+    function setCameraView(pitch, yaw) {
+      const viewPitch = clampPitch(pitch);
+      const viewYaw = normalizeAngle(yaw);
+      // A-Frame camera forward vector is opposite the host entity forward axis; invert yaw to keep
+      // camera-space pitch/yaw semantics consistent with Pannellum hotspot coordinates.
+      const rotation = { x: viewPitch, y: -viewYaw, z: 0 };
+
+      els.cam.setAttribute("rotation", rotation);
+
+      const lookControls = els.cam.components["look-controls"];
+      if (lookControls?.pitchObject && lookControls?.yawObject) {
+        lookControls.pitchObject.rotation.x = THREE.MathUtils.degToRad(viewPitch);
+        lookControls.yawObject.rotation.y = THREE.MathUtils.degToRad(-viewYaw);
+      }
+    }
+
+    function getCameraPitchYaw() {
+      const cameraObj = els.cam?.getObject3D("camera");
+      if (!cameraObj) return null;
+      const dir = new THREE.Vector3();
+      cameraObj.getWorldDirection(dir);
+      return {
+        pitch: clampPitch(THREE.MathUtils.radToDeg(Math.asin(dir.y))),
+        yaw: normalizeAngle(THREE.MathUtils.radToDeg(Math.atan2(dir.x, -dir.z)))
+      };
+    }
+
+    function setCameraHfov(hfov) {
+      const cameraObj = els.cam?.getObject3D("camera");
+      const clampedHfov = clampHfov(hfov);
+      if (!cameraObj || clampedHfov === null) return;
+
+      const vfov = hfovToVfov(clampedHfov, getAspectRatio());
+      if (!Number.isFinite(vfov)) return;
+
+      state.currentHfov = clampedHfov;
+      cameraObj.fov = vfov;
+      cameraObj.updateProjectionMatrix();
+    }
+
+    function getCameraHfov() {
+      const cameraObj = els.cam?.getObject3D("camera");
+      if (!cameraObj) return null;
+
+      if (Number.isFinite(state.currentHfov)) {
+        return state.currentHfov;
+      }
+
+      const hfov = vfovToHfov(cameraObj.fov, getAspectRatio());
+      return clampHfov(hfov);
+    }
+
+    function handleResize() {
+      if (Number.isFinite(state.currentHfov)) {
+        setCameraHfov(state.currentHfov);
+      }
+      updateDebugAlignPanel();
+    }
+
+    function setPanoramaAnchorPosition(position) {
+      state.panoramaAnchorPosition.copy(position);
+      if (els.sky?.object3D) {
+        els.sky.object3D.position.copy(position);
+      }
+      if (els.hotspotContainer?.object3D) {
+        els.hotspotContainer.object3D.position.copy(position);
+      }
+    }
+
+    function updatePanoramaAnchor() {
+      if (!els.scene || !els.cam) return;
+
+      if (!els.scene.is("vr-mode")) {
+        if (state.panoramaAnchorPosition.lengthSq() > 0.000001) {
+          setPanoramaAnchorPosition({ x: 0, y: 0, z: 0 });
+        }
+        return;
+      }
+
+      const cameraObj = els.cam.getObject3D("camera");
+      if (!cameraObj) return;
+
+      cameraObj.getWorldPosition(state.cameraWorldPosition);
+      setPanoramaAnchorPosition(state.cameraWorldPosition);
+    }
+
+    function projectWorldToScreen(position) {
+      const camera = els.cam?.getObject3D("camera");
+      if (!camera) return null;
+
+      const ndc = position.clone().project(camera);
+      return {
+        x: (ndc.x + 1) * 0.5 * window.innerWidth,
+        y: (1 - ndc.y) * 0.5 * window.innerHeight,
+        onScreen: ndc.z >= -1 && ndc.z <= 1 && ndc.x >= -1 && ndc.x <= 1 && ndc.y >= -1 && ndc.y <= 1
+      };
+    }
+
+    function updateDebugAlignPanel() {
+      if (!DEBUG_ALIGN_ENABLED || !els.debugPanel || !els.debugSummary || !els.debugRows) return;
+
+      const scene = getSceneById(state.currentSceneId);
+      const align = state.currentSceneId ? getSceneAlignment(state.currentSceneId) : { ...DEFAULT_ALIGNMENT };
+      const cameraView = getCameraPitchYaw();
+
+      const summary = [
+        `Scene: ${state.currentSceneId || "-"}`,
+        `Camera P/Y: ${cameraView ? `${cameraView.pitch.toFixed(2)} / ${cameraView.yaw.toFixed(2)}` : "-"}`,
+        `HFOV: ${Number.isFinite(getCameraHfov()) ? getCameraHfov().toFixed(2) : "-"}`,
+        `TransitionView: ${getTransitionViewMode()}`,
+        `Align camera(y,p): ${align.cameraYawOffset}, ${align.cameraPitchOffset}`,
+        `Align hotspot(y,p): ${align.hotspotYawOffset}, ${align.hotspotPitchOffset}`,
+        `Hotspots: ${state.renderedHotspots.length}`
+      ];
+      els.debugSummary.textContent = summary.join(" | ");
+
+      while (els.debugRows.firstChild) {
+        els.debugRows.removeChild(els.debugRows.firstChild);
+      }
+
+      state.renderedHotspots.forEach((info, index) => {
+        const row = document.createElement("tr");
+        const worldPos = new THREE.Vector3(info.position.x, info.position.y, info.position.z)
+          .add(state.panoramaAnchorPosition);
+        const screen = projectWorldToScreen(worldPos);
+        const screenText = screen ? `${screen.x.toFixed(0)}, ${screen.y.toFixed(0)}` : "-";
+        const onText = screen?.onScreen ? "yes" : "no";
+
+        const cells = [
+          info.label || "(no label)",
+          info.type,
+          `${info.rawPitch.toFixed(2)} / ${info.rawYaw.toFixed(2)}`,
+          `${info.effectivePitch.toFixed(2)} / ${info.effectiveYaw.toFixed(2)}`,
+          screenText,
+          info.action
+        ];
+
+        cells.forEach(text => {
+          const td = document.createElement("td");
+          td.textContent = text;
+          row.appendChild(td);
+        });
+
+        const onCell = document.createElement("td");
+        onCell.textContent = onText;
+        onCell.className = screen?.onScreen ? "on-screen" : "off-screen";
+        row.appendChild(onCell);
+
+        const focusCell = document.createElement("td");
+        const focusBtn = document.createElement("button");
+        focusBtn.type = "button";
+        focusBtn.textContent = "Focus";
+        focusBtn.dataset.focusIndex = String(index);
+        focusCell.appendChild(focusBtn);
+        row.appendChild(focusCell);
+
+        els.debugRows.appendChild(row);
+      });
+
+      if (!scene?.hotspots?.length && els.debugRows.children.length === 0) {
+        const row = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 8;
+        td.textContent = "No hotspots for current scene.";
+        row.appendChild(td);
+        els.debugRows.appendChild(row);
+      }
+    }
+
+    function focusHotspot(index) {
+      const info = state.renderedHotspots[index];
+      if (!info) return;
+      setCameraView(info.effectivePitch, info.effectiveYaw);
+      setStatus(`Focused hotspot: ${info.label || info.type}`);
+      updateDebugAlignPanel();
+    }
+
+    function createEntity(tagName, attributes = {}) {
+      const el = document.createElement(tagName);
+      Object.entries(attributes).forEach(([key, value]) => {
+        el.setAttribute(key, value);
+      });
+      return el;
+    }
+
+    function ensurePanoramaAsset(panoramaPath) {
+      if (!panoramaPath || state.preloadedPanoramas.has(panoramaPath)) return;
+      const img = document.createElement("img");
+      img.setAttribute("crossorigin", "anonymous");
+      img.setAttribute("src", encodeURI(panoramaPath));
+      els.assets.appendChild(img);
+      state.preloadedPanoramas.add(panoramaPath);
+    }
+
+    function clearHotspots() {
+      state.renderedHotspots = [];
+      while (els.hotspotContainer.firstChild) {
+        els.hotspotContainer.removeChild(els.hotspotContainer.firstChild);
+      }
+      updateDebugAlignPanel();
+    }
+
+    function animateScale(el, scaleValue) {
+      el.setAttribute("animation__hover", {
+        property: "scale",
+        to: scaleValue,
+        dur: 300,
+        easing: "easeOutCubic"
+      });
+    }
+
+    function createLabel(label, color, yOffset) {
+      const wrapper = createEntity("a-entity", {
+        position: `0 ${yOffset} 0`,
+        "face-camera": "",
+        visible: "false",
+        "data-hotspot-label": "true"
+      });
+
+      const bg = createEntity("a-plane", {
+        width: 1.55,
+        height: 0.24,
+        color: "#10181f",
+        shader: "flat",
+        material: "side: double; opacity: 0.82; transparent: true; depthWrite: false"
+      });
+
+      const text = createEntity("a-text", {
+        value: label || "",
+        align: "center",
+        color,
+        width: 2.15,
+        "wrap-count": 20,
+        position: "0 0 0.01"
+      });
+
+      wrapper.appendChild(bg);
+      wrapper.appendChild(text);
+      return wrapper;
+    }
+
+    function setHotspotLabelVisible(hotspotEl, visible) {
+      hotspotEl.querySelectorAll("[data-hotspot-label]").forEach(labelEl => {
+        labelEl.setAttribute("visible", visible);
+      });
+    }
+
+    function buildSceneHotspotVisual(wrapper, hotspot) {
+      const ring = createEntity("a-torus", {
+        radius: 0.22,
+        "radius-tubular": 0.012,
+        color: "#e15a1c",
+        material: "shader: flat",
+        animation: "property: rotation; to: 0 360 0; loop: true; dur: 4200; easing: linear"
+      });
+
+      const core = createEntity("a-sphere", {
+        radius: 0.12,
+        color: "#ffffff",
+        material: "shader: flat",
+        animation__pulse: "property: scale; to: 1.15 1.15 1.15; dur: 800; dir: alternate; loop: true; easing: easeInOutSine"
+      });
+
+      wrapper.appendChild(ring);
+      wrapper.appendChild(core);
+      wrapper.appendChild(createLabel(hotspot.label, "#f5f2ec", -0.4));
+    }
+
+    function buildMachineHotspotVisual(wrapper, hotspot) {
+      const outer = createEntity("a-octahedron", {
+        radius: 0.17,
+        color: "#0f7a8b",
+        material: "shader: flat",
+        animation__pulse: "property: scale; to: 1.12 1.12 1.12; dur: 1200; dir: alternate; loop: true; easing: easeInOutSine"
+      });
+
+      const inner = createEntity("a-sphere", {
+        radius: 0.08,
+        color: "#d6f2f6",
+        material: "shader: flat"
+      });
+
+      const glyph = createEntity("a-text", {
+        value: "i",
+        color: "#07313a",
+        align: "center",
+        width: 0.35,
+        position: "0 0.01 0.12"
+      });
+
+      wrapper.appendChild(outer);
+      wrapper.appendChild(inner);
+      wrapper.appendChild(glyph);
+      wrapper.appendChild(createLabel(hotspot.label, "#8de8f4", -0.35));
+    }
+
+    function handleHotspotFusing(event) {
+      const hotspotEl = event.currentTarget;
+      animateScale(hotspotEl, "1.2 1.2 1.2");
+      setHotspotLabelVisible(hotspotEl, true);
+    }
+
+    function handleHotspotClick(event) {
+      const hotspotEl = event.currentTarget;
+      const type = hotspotEl.dataset.type;
+
+      if (type === "scene") {
+        loadScene(hotspotEl.dataset.target, {
+          viewOverride: {
+            pitch: parseViewValue(hotspotEl.dataset.targetPitch),
+            yaw: parseViewValue(hotspotEl.dataset.targetYaw),
+            hfov: parseViewValue(hotspotEl.dataset.targetHfov)
+          }
+        });
+        return;
+      }
+
+      if (type === "machine") {
+        openMachineCard({
+          label: hotspotEl.dataset.label,
+          htmlFile: hotspotEl.dataset.htmlfile
+        });
+      }
+    }
+
+    function renderHotspots(scene, align) {
+      clearHotspots();
+      if (!scene?.hotspots?.length) return;
+
+      scene.hotspots.forEach((hotspot, index) => {
+        const aligned = applyAlignmentToHotspot(hotspot, align);
+        const pos = pitchYawToPosition(aligned.effectivePitch, aligned.effectiveYaw, 10);
+        const wrapper = createEntity("a-entity", {
+          id: `hs-${index}`,
+          position: `${pos.x} ${pos.y} ${pos.z}`,
+          scale: "1 1 1",
+          class: "interactive",
+          geometry: "primitive: sphere; radius: 0.28",
+          material: "opacity: 0; transparent: true; side: double; depthWrite: false"
+        });
+
+        wrapper.dataset.type = hotspot.type || "scene";
+        wrapper.dataset.target = hotspot.targetSceneId || "";
+        wrapper.dataset.label = hotspot.label || "";
+        wrapper.dataset.htmlfile = hotspot.htmlFile || "";
+        wrapper.dataset.targetPitch = hotspot.targetPitch ?? "";
+        wrapper.dataset.targetYaw = hotspot.targetYaw ?? "";
+        wrapper.dataset.targetHfov = hotspot.targetHfov ?? "";
+        wrapper.dataset.rawPitch = String(aligned.rawPitch);
+        wrapper.dataset.rawYaw = String(aligned.rawYaw);
+        wrapper.dataset.effectivePitch = String(aligned.effectivePitch);
+        wrapper.dataset.effectiveYaw = String(aligned.effectiveYaw);
+
+        if (hotspot.type === "machine") {
+          buildMachineHotspotVisual(wrapper, hotspot);
         } else {
-          image.setAttribute('visible', 'false');
-          body.setAttribute('position', '-0.95 0.1 0.02');
+          buildSceneHotspotVisual(wrapper, hotspot);
         }
 
-        const textNodes = Array.from(doc.querySelectorAll('p, li'));
-        const lines = textNodes.map(el => {
-          const text = el.textContent.trim().replace(/\s+/g, ' ');
-          return el.tagName === 'LI' ? `• ${text}` : text;
-        }).filter(t => t.length > 0);
+        wrapper.addEventListener("click", handleHotspotClick);
+        wrapper.addEventListener("fusing", handleHotspotFusing);
+        wrapper.addEventListener("mouseenter", () => {
+          animateScale(wrapper, "1.2 1.2 1.2");
+          setHotspotLabelVisible(wrapper, true);
+        });
+        wrapper.addEventListener("mouseleave", () => {
+          animateScale(wrapper, "1 1 1");
+          setHotspotLabelVisible(wrapper, false);
+        });
 
-        let combined = lines.join('\n');
-        if (combined.length > 600) combined = combined.slice(0, 597) + '…';
-        body.setAttribute('value', combined);
-
-        card.setAttribute('visible', 'true');
-        state.infoCardOpen = true;
-      })
-      .catch(() => {
-        image.setAttribute('visible', 'false');
-        body.setAttribute('position', '-0.95 0.1 0.02');
-        body.setAttribute('value', 'Unable to load description.');
-        card.setAttribute('visible', 'true');
-        state.infoCardOpen = true;
+        els.hotspotContainer.appendChild(wrapper);
+        state.renderedHotspots.push({
+          id: wrapper.id,
+          type: hotspot.type || "scene",
+          label: hotspot.label || "",
+          rawPitch: aligned.rawPitch,
+          rawYaw: aligned.rawYaw,
+          effectivePitch: aligned.effectivePitch,
+          effectiveYaw: aligned.effectiveYaw,
+          position: pos,
+          action: hotspot.type === "machine"
+            ? (hotspot.htmlFile ? `machine: ${hotspot.htmlFile}` : "machine: (missing htmlFile)")
+            : (hotspot.targetSceneId ? `scene: ${hotspot.targetSceneId}` : "scene: (missing targetSceneId)")
+        });
       });
-  }
 
-  // ── Hotspot click handler ─────────────────────────────────────────
-  function handleHotspotClick(e) {
-    const el   = e.currentTarget;
-    const type = el.dataset.type;
-    if (type === 'scene') {
-      loadScene(el.dataset.target);
-    } else if (type === 'machine') {
-      openMachineCard({ label: el.dataset.label, htmlFile: el.dataset.htmlfile });
+      updateDebugAlignPanel();
     }
-  }
 
-  // ── Render hotspots ───────────────────────────────────────────────
-  function renderHotspots(scene) {
-    const container = document.getElementById('hotspot-container');
-    while (container.firstChild) container.removeChild(container.firstChild);
-
-    (scene.hotspots || []).forEach((hotspot, idx) => {
-      const pos = pitchYawToPosition(hotspot.pitch, hotspot.yaw, 10);
-      const posStr = `${pos.x.toFixed(3)} ${pos.y.toFixed(3)} ${pos.z.toFixed(3)}`;
-
-      // Outer wrapper — carries interactivity
-      const wrapper = document.createElement('a-entity');
-      wrapper.setAttribute('id', `hs-${idx}`);
-      wrapper.setAttribute('class', 'interactive');
-      wrapper.setAttribute('position', posStr);
-      wrapper.dataset.type     = hotspot.type;
-      wrapper.dataset.target   = hotspot.targetSceneId || '';
-      wrapper.dataset.label    = hotspot.label || '';
-      wrapper.dataset.htmlfile = hotspot.htmlFile || '';
-
-      if (hotspot.type === 'scene') {
-        // Outer glowing torus
-        const torus = document.createElement('a-torus');
-        torus.setAttribute('radius', '0.22');
-        torus.setAttribute('radius-tubular', '0.012');
-        torus.setAttribute('color', '#e15a1c');
-        torus.setAttribute('opacity', '0.8');
-        torus.setAttribute('animation', 'property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear');
-        wrapper.appendChild(torus);
-
-        // Inner sphere with pulse
-        const sphere = document.createElement('a-sphere');
-        sphere.setAttribute('radius', '0.12');
-        sphere.setAttribute('color', '#ffffff');
-        sphere.setAttribute('opacity', '0.85');
-        sphere.setAttribute('animation', 'property: scale; from: 1 1 1; to: 1.15 1.15 1.15; dir: alternate; loop: true; dur: 1600; easing: easeInOutSine');
-        wrapper.appendChild(sphere);
-
-        // Label wrapper (faces camera)
-        const labelWrapper = document.createElement('a-entity');
-        labelWrapper.setAttribute('position', '0 -0.4 0');
-        labelWrapper.setAttribute('look-at', '[camera]');
-
-        const labelBg = document.createElement('a-plane');
-        labelBg.setAttribute('width', '1.4');
-        labelBg.setAttribute('height', '0.22');
-        labelBg.setAttribute('color', '#10181f');
-        labelBg.setAttribute('opacity', '0.72');
-        labelBg.setAttribute('shader', 'flat');
-        labelWrapper.appendChild(labelBg);
-
-        const labelText = document.createElement('a-text');
-        labelText.setAttribute('value', hotspot.label || '');
-        labelText.setAttribute('align', 'center');
-        labelText.setAttribute('color', '#ffffff');
-        labelText.setAttribute('width', '3');
-        labelText.setAttribute('position', '0 0 0.01');
-        labelWrapper.appendChild(labelText);
-
-        wrapper.appendChild(labelWrapper);
-
-      } else if (hotspot.type === 'machine') {
-        // Teal sphere
-        const sphere = document.createElement('a-sphere');
-        sphere.setAttribute('radius', '0.15');
-        sphere.setAttribute('color', '#0f7a8b');
-        sphere.setAttribute('opacity', '0.88');
-        sphere.setAttribute('animation', 'property: material.opacity; from: 0.88; to: 1.0; dir: alternate; loop: true; dur: 1800; easing: easeInOutSine');
-        wrapper.appendChild(sphere);
-
-        // "i" label on sphere
-        const iLabel = document.createElement('a-text');
-        iLabel.setAttribute('value', 'i');
-        iLabel.setAttribute('align', 'center');
-        iLabel.setAttribute('color', '#ffffff');
-        iLabel.setAttribute('width', '0.5');
-        iLabel.setAttribute('position', '0 0 0.16');
-        wrapper.appendChild(iLabel);
-
-        // Label wrapper (faces camera)
-        const labelWrapper = document.createElement('a-entity');
-        labelWrapper.setAttribute('position', '0 -0.4 0');
-        labelWrapper.setAttribute('look-at', '[camera]');
-
-        const labelBg = document.createElement('a-plane');
-        labelBg.setAttribute('width', '1.4');
-        labelBg.setAttribute('height', '0.22');
-        labelBg.setAttribute('color', '#10181f');
-        labelBg.setAttribute('opacity', '0.72');
-        labelBg.setAttribute('shader', 'flat');
-        labelWrapper.appendChild(labelBg);
-
-        const labelText = document.createElement('a-text');
-        labelText.setAttribute('value', hotspot.label || '');
-        labelText.setAttribute('align', 'center');
-        labelText.setAttribute('color', '#0f7a8b');
-        labelText.setAttribute('width', '3');
-        labelText.setAttribute('position', '0 0 0.01');
-        labelWrapper.appendChild(labelText);
-
-        wrapper.appendChild(labelWrapper);
+    function placeInfoCardInView() {
+      const cameraObj = els.cam?.getObject3D("camera");
+      if (!els.infoCard || !els.cam || !cameraObj) return;
+      if (els.infoCard.parentElement !== els.scene) {
+        els.scene.appendChild(els.infoCard);
       }
 
-      // Hover scale animations
-      wrapper.addEventListener('mouseenter', () => wrapper.setAttribute('scale', '1.2 1.2 1.2'));
-      wrapper.addEventListener('mouseleave', () => wrapper.setAttribute('scale', '1 1 1'));
-      wrapper.addEventListener('click',      handleHotspotClick);
-      wrapper.addEventListener('fusing',     handleHotspotClick);
+      const camWorldPos = new THREE.Vector3();
+      const camWorldDir = new THREE.Vector3();
+      cameraObj.getWorldPosition(camWorldPos);
+      cameraObj.getWorldDirection(camWorldDir);
 
-      container.appendChild(wrapper);
-    });
-  }
+      const cardDistance = els.scene?.is("vr-mode") ? 2.4 : 2.8;
+      const cardPos = camWorldPos.clone()
+        .add(camWorldDir.multiplyScalar(cardDistance))
+        .add(new THREE.Vector3(0, -0.12, 0));
 
-  // ── Load scene ────────────────────────────────────────────────────
-  async function loadScene(sceneId, initial = false) {
-    if (state.transitioning && !initial) return;
-    state.transitioning = true;
-
-    const scene = state.data.scenes.find(s => s.id === sceneId);
-    if (!scene) { state.transitioning = false; return; }
-
-    // Fade out (skip on first load)
-    if (!initial) {
-      await animateFade(0, 1, 600);
-      await new Promise(r => setTimeout(r, 100));
+      els.infoCard.setAttribute("position", `${cardPos.x} ${cardPos.y} ${cardPos.z}`);
+      els.infoCard.object3D.lookAt(camWorldPos);
     }
 
-    closeInfoCard();
-
-    // Preload panorama into assets (only once per image)
-    const panoramaSrc = encodeURI(scene.panorama);
-    if (!state.addedImages.has(panoramaSrc)) {
-      const imgEl = document.createElement('img');
-      imgEl.setAttribute('id', `pano-${sceneId}`);
-      imgEl.setAttribute('src', panoramaSrc);
-      imgEl.setAttribute('crossorigin', 'anonymous');
-      document.getElementById('assets').appendChild(imgEl);
-      state.addedImages.add(panoramaSrc);
+    function truncateText(text, maxLen) {
+      if (text.length <= maxLen) return text;
+      return text.slice(0, maxLen - 1) + "...";
     }
 
-    // Set sky
-    document.getElementById('sky').setAttribute('src', panoramaSrc);
+    function closeInfoCard() {
+      els.infoCard.setAttribute("visible", "false");
+      setMachineOverlayVisible(false);
+      state.infoCardOpen = false;
+      state.cardRequestId += 1;
+    }
 
-    // Apply initial camera orientation by writing into look-controls' internal
-    // pitch/yaw objects; setAttribute('rotation') gets overridden every frame.
-    const iv = scene.initialView || { pitch: 0, yaw: 0 };
-    setTimeout(() => {
-      const cam = document.getElementById('cam');
-      const lc  = cam.components['look-controls'];
-      if (lc) {
-        lc.yawObject.rotation.y   = THREE.MathUtils.degToRad(-iv.yaw);
-        lc.pitchObject.rotation.x = THREE.MathUtils.degToRad(iv.pitch);
-      } else {
-        cam.setAttribute('rotation', { x: iv.pitch, y: -iv.yaw, z: 0 });
-      }
-    }, 100);
-
-    // Update HUD
-    document.getElementById('hud-text').setAttribute('value', scene.title || '');
-    document.getElementById('scene-hud').setAttribute('visible', 'true');
-
-    // Render hotspots
-    renderHotspots(scene);
-
-    // Fade in (small delay so sky texture has a moment to load)
-    await new Promise(r => setTimeout(r, 200));
-    await animateFade(1, 0, 600);
-
-    state.currentSceneId = sceneId;
-    state.transitioning = false;
-  }
-
-  // ── Bootstrap ─────────────────────────────────────────────────────
-  const sceneEl = document.querySelector('a-scene');
-
-  function init() {
-    // Wire up close button
-    const closeBtn = document.getElementById('card-close');
-    closeBtn.addEventListener('click',   closeInfoCard);
-    closeBtn.addEventListener('fusing',  closeInfoCard);
-
-    fetch('scenes.json')
-      .then(r => r.ok ? r.json() : Promise.reject(r.status))
-      .then(data => {
-        state.data = data;
-        // Hide overlay
-        const overlay = document.getElementById('overlay');
-        overlay.classList.add('hidden');
-        setTimeout(() => overlay.remove(), 500);
-
-        loadScene(data.scenes[0].id, true);
-      })
-      .catch(err => {
-        console.error('Failed to load scenes.json', err);
-        document.getElementById('overlay').textContent = 'Error loading tour data.';
+    function setCardTextFallback(title, message) {
+      els.cardTitle.setAttribute("value", title || "Machine Info");
+      els.cardImage.setAttribute("visible", "false");
+      els.cardBody.setAttribute("position", "-0.95 0.8 0.02");
+      els.cardBody.setAttribute("value", message);
+      els.infoCard.setAttribute("visible", "true");
+      setMachineOverlayContent({
+        title: title || "Machine Info",
+        body: message,
+        imageSrc: null
       });
-  }
+      setMachineOverlayVisible(!els.scene?.is("vr-mode"));
+      state.infoCardOpen = true;
+    }
 
-  if (sceneEl.hasLoaded) {
-    init();
-  } else {
-    sceneEl.addEventListener('loaded', init);
-  }
-</script>
+    function openMachineCard(hotspot) {
+      if (state.infoCardOpen) closeInfoCard();
+
+      const requestId = state.cardRequestId + 1;
+      state.cardRequestId = requestId;
+
+      placeInfoCardInView();
+
+      els.cardTitle.setAttribute("value", hotspot.label || "Machine Info");
+      els.cardImage.setAttribute("visible", "false");
+      els.cardBody.setAttribute("position", "-0.95 0.8 0.02");
+      els.cardBody.setAttribute("value", "Loading details...");
+      els.infoCard.setAttribute("visible", "true");
+      setMachineOverlayContent({
+        title: hotspot.label || "Machine Info",
+        body: "Loading details...",
+        imageSrc: null
+      });
+      setMachineOverlayVisible(!els.scene?.is("vr-mode"));
+      state.infoCardOpen = true;
+
+      if (!hotspot.htmlFile) {
+        setCardTextFallback(hotspot.label, "No description available.");
+        return;
+      }
+
+      const htmlUrl = new URL(encodeURI(hotspot.htmlFile), window.location.href);
+      fetch(htmlUrl.href)
+        .then(response => {
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          return response.text();
+        })
+        .then(html => {
+          if (state.cardRequestId !== requestId) return;
+
+          const doc = new DOMParser().parseFromString(html, "text/html");
+          const h3 = doc.querySelector("h3");
+          if (h3 && h3.textContent.trim()) {
+            els.cardTitle.setAttribute("value", h3.textContent.trim());
+          }
+
+          const firstImage = doc.querySelector("img");
+          let overlayImageSrc = null;
+          if (firstImage && firstImage.getAttribute("src")) {
+            const imgSrc = firstImage.getAttribute("src");
+            const resolvedImg = new URL(encodeURI(imgSrc), window.location.href);
+            els.cardImage.setAttribute("src", resolvedImg.href);
+            els.cardImage.setAttribute("visible", "true");
+            els.cardBody.setAttribute("position", "-0.95 -0.05 0.02");
+            overlayImageSrc = resolvedImg.href;
+          } else {
+            els.cardImage.setAttribute("visible", "false");
+            els.cardBody.setAttribute("position", "-0.95 0.8 0.02");
+          }
+
+          function extractTextFromNodes(nodes) {
+            return nodes
+              .map(node => {
+                const text = node.textContent.trim().replace(/\s+/g, " ");
+                if (!text) return "";
+                return node.tagName === "LI" ? `• ${text}` : text;
+              })
+              .filter(Boolean)
+              .join("\n") || "No textual details available.";
+          }
+
+          // A-Frame card: always 1 paragraph, 180 chars (VR-safe size regardless of mode)
+          const cardBody = truncateText(
+            extractTextFromNodes(Array.from(doc.querySelectorAll("p")).slice(0, 1)),
+            180
+          );
+          // HTML overlay: full content for non-VR reading
+          const overlayBody = truncateText(
+            extractTextFromNodes(Array.from(doc.querySelectorAll("p, li"))),
+            600
+          );
+
+          els.cardBody.setAttribute("value", cardBody);
+          setMachineOverlayContent({
+            title: els.cardTitle.getAttribute("value"),
+            body: overlayBody,
+            imageSrc: overlayImageSrc
+          });
+          setMachineOverlayVisible(!els.scene?.is("vr-mode"));
+
+          placeInfoCardInView();
+          els.infoCard.setAttribute("visible", "true");
+          state.infoCardOpen = true;
+        })
+        .catch(error => {
+          console.warn("Unable to load machine description:", hotspot.htmlFile, error);
+          if (state.cardRequestId !== requestId) return;
+          setCardTextFallback(hotspot.label, "Unable to load description.");
+        });
+    }
+
+    function getSceneNorthOffset(scene) {
+      const n = Number(scene?.northOffset);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function parseViewValue(value) {
+      if (value === undefined || value === null || value === "") return undefined;
+      if (typeof value === "string") {
+        if (value === "same" || value === "sameAzimuth") return value;
+      }
+      const n = Number(value);
+      return Number.isFinite(n) ? n : undefined;
+    }
+
+    function getCurrentViewSnapshot() {
+      const pitchYaw = getCameraPitchYaw();
+      const defaultHfov = Number(state.data?.settings?.hfov) || 100;
+      return {
+        pitch: pitchYaw?.pitch ?? 0,
+        yaw: pitchYaw?.yaw ?? 0,
+        hfov: getCameraHfov() ?? defaultHfov
+      };
+    }
+
+    function resolveYawValue(rawYaw, currentYaw, fromScene, toScene) {
+      if (rawYaw === undefined || rawYaw === "same") {
+        return currentYaw;
+      }
+      if (rawYaw === "sameAzimuth") {
+        return currentYaw + getSceneNorthOffset(fromScene) - getSceneNorthOffset(toScene);
+      }
+      return Number(rawYaw);
+    }
+
+    function resolveSceneView(scene, fromScene, options = {}) {
+      const sceneInitial = scene?.initialView || {};
+      const defaultHfov = Number(state.data?.settings?.hfov) || 100;
+      const transitionMode = getTransitionViewMode();
+
+      if (options.initial) {
+        return {
+          pitch: Number(sceneInitial.pitch) || 0,
+          yaw: Number(sceneInitial.yaw) || 0,
+          hfov: clampHfov(sceneInitial.hfov ?? defaultHfov) ?? defaultHfov
+        };
+      }
+
+      const current = getCurrentViewSnapshot();
+      const baseView = transitionMode === "initial"
+        ? {
+            pitch: Number(sceneInitial.pitch) || 0,
+            yaw: Number(sceneInitial.yaw) || 0,
+            hfov: clampHfov(sceneInitial.hfov ?? defaultHfov) ?? defaultHfov
+          }
+        : current;
+      const override = options.viewOverride || {};
+      const rawPitch = parseViewValue(override.pitch);
+      const rawYaw = parseViewValue(override.yaw);
+      const rawHfov = parseViewValue(override.hfov);
+
+      const resolvedPitch = rawPitch === undefined
+        ? baseView.pitch
+        : (rawPitch === "same" ? current.pitch : Number(rawPitch));
+      const resolvedYaw = rawYaw === undefined
+        ? baseView.yaw
+        : resolveYawValue(rawYaw, current.yaw, fromScene, scene);
+      const resolvedHfov = rawHfov === undefined
+        ? baseView.hfov
+        : (rawHfov === "same" ? current.hfov : Number(rawHfov));
+
+      return {
+        pitch: clampPitch(resolvedPitch),
+        yaw: normalizeAngle(resolvedYaw),
+        hfov: clampHfov(resolvedHfov) ?? (clampHfov(defaultHfov) ?? 100)
+      };
+    }
+
+    function applySceneView(view, sceneId) {
+      const align = getSceneAlignment(sceneId);
+      const aligned = applyAlignmentToCamera(view, align);
+
+      setTimeout(() => {
+        setCameraHfov(view.hfov);
+        setCameraView(aligned.effectivePitch, aligned.effectiveYaw);
+        updateDebugAlignPanel();
+      }, 100);
+    }
+
+    function animateFade(from, to, duration) {
+      return new Promise(resolve => {
+        els.fadeSphere.setAttribute("animation__fade", {
+          property: "material.opacity",
+          from,
+          to,
+          dur: duration,
+          easing: "easeInOutQuad"
+        });
+
+        setTimeout(resolve, duration);
+      });
+    }
+
+    function setDesktopMouseInteraction(enabled) {
+      if (!els.mouseCursor) return;
+      els.mouseCursor.setAttribute("visible", enabled);
+      els.mouseCursor.setAttribute("raycaster", "enabled", enabled);
+    }
+
+    function setGazeInteraction(enabled) {
+      if (!els.cursor) return;
+      els.cursor.setAttribute("visible", enabled);
+      els.cursor.setAttribute("fuse", enabled);
+      els.cursor.setAttribute("raycaster", "enabled", enabled);
+    }
+
+    function findInteractiveEntityFromObject3D(object3D) {
+      let cur = object3D;
+      while (cur) {
+        if (cur.el?.classList?.contains("interactive")) {
+          return cur.el;
+        }
+        cur = cur.parent;
+      }
+      return null;
+    }
+
+    function isObject3DVisibleInHierarchy(object3D) {
+      let cur = object3D;
+      while (cur) {
+        if (!cur.visible) return false;
+        cur = cur.parent;
+      }
+      return true;
+    }
+
+    function raycastDesktopInteractive(clientX, clientY) {
+      const cameraObj = els.cam?.getObject3D("camera");
+      if (!cameraObj) return null;
+
+      state.desktopPointer.x = (clientX / window.innerWidth) * 2 - 1;
+      state.desktopPointer.y = -(clientY / window.innerHeight) * 2 + 1;
+      state.desktopRaycaster.setFromCamera(state.desktopPointer, cameraObj);
+
+      const meshes = [];
+      const interactiveEls = Array.from(els.hotspotContainer.querySelectorAll(".interactive"));
+      if (els.infoCard.getAttribute("visible") === true || els.infoCard.getAttribute("visible") === "true") {
+        interactiveEls.push(els.cardClose);
+      }
+      interactiveEls.forEach(el => {
+        if (!el?.object3D || !isObject3DVisibleInHierarchy(el.object3D)) return;
+        el.object3D.traverse(obj => {
+          if (obj.isMesh && isObject3DVisibleInHierarchy(obj)) meshes.push(obj);
+        });
+      });
+
+      if (!meshes.length) return null;
+
+      const hits = state.desktopRaycaster.intersectObjects(meshes, false);
+      if (!hits.length) return null;
+
+      for (const hit of hits) {
+        const entity = findInteractiveEntityFromObject3D(hit.object);
+        if (entity) return entity;
+      }
+
+      return null;
+    }
+
+    function wireDesktopMouseFallback() {
+      if (state.desktopClickBound) return;
+      state.desktopClickBound = true;
+
+      window.addEventListener("click", event => {
+        if (els.scene.is("vr-mode")) return;
+        if (event.target?.closest?.("#debug-align-panel")) return;
+
+        const hit = raycastDesktopInteractive(event.clientX, event.clientY);
+        if (!hit) return;
+
+        hit.emit("mouseenter");
+        hit.emit("click", { mouseEvent: event, cursorEl: els.mouseCursor }, false);
+      });
+    }
+
+    async function loadScene(sceneId, loadOptions = {}) {
+      const initial = typeof loadOptions === "boolean" ? loadOptions : Boolean(loadOptions?.initial);
+      const viewOverride = typeof loadOptions === "boolean" ? {} : (loadOptions?.viewOverride || {});
+
+      if (state.transitioning && !initial) return;
+
+      const scene = getSceneById(sceneId);
+      if (!scene) {
+        setError(`Scene not found: ${sceneId}`);
+        return;
+      }
+
+      const fromScene = getSceneById(state.currentSceneId);
+      const resolvedView = resolveSceneView(scene, fromScene, { initial, viewOverride });
+
+      state.transitioning = true;
+      setError("");
+
+      try {
+        if (!initial) {
+          await animateFade(0, 1, 600);
+          await wait(100);
+        } else {
+          els.fadeSphere.setAttribute("material", "opacity", 1);
+        }
+
+        closeInfoCard();
+        clearHotspots();
+
+        ensurePanoramaAsset(scene.panorama);
+        els.sky.setAttribute("src", encodeURI(scene.panorama));
+
+        state.currentSceneId = scene.id;
+        applySceneView(resolvedView, scene.id);
+
+        els.hudText.setAttribute("value", scene.title || scene.id);
+        els.hud.setAttribute("visible", "true");
+
+        renderHotspots(scene, getSceneAlignment(scene.id));
+
+        if (els.loadingText.getAttribute("visible") !== false) {
+          els.loadingText.setAttribute("visible", "false");
+        }
+
+        setStatus(`Viewing: ${scene.title || scene.id}`);
+
+        await wait(200);
+        await animateFade(1, 0, 600);
+      } catch (error) {
+        setError("Failed to load scene.");
+        if (els.loadingText) {
+          els.loadingText.setAttribute("visible", "true");
+          els.loadingText.setAttribute("value", "Unable to load scene.");
+          els.loadingText.setAttribute("color", "#f98d8d");
+        }
+      } finally {
+        state.transitioning = false;
+        updateDebugAlignPanel();
+      }
+    }
+
+    function validateSceneData(data) {
+      const sceneIds = new Set((data.scenes || []).map(scene => scene.id));
+      const brokenTargets = [];
+
+      (data.scenes || []).forEach(scene => {
+        (scene.hotspots || []).forEach(hotspot => {
+          if (hotspot.type === "scene" && hotspot.targetSceneId && !sceneIds.has(hotspot.targetSceneId)) {
+            brokenTargets.push(`${scene.id} -> ${hotspot.targetSceneId}`);
+          }
+        });
+      });
+
+      return brokenTargets;
+    }
+
+    function bootstrapElements() {
+      els.scene = document.getElementById("xr-scene");
+      els.assets = document.getElementById("assets");
+      els.sky = document.getElementById("sky");
+      els.cam = document.getElementById("cam");
+      els.cursor = document.getElementById("cursor");
+      els.mouseCursor = document.getElementById("mouse-cursor");
+      els.hotspotContainer = document.getElementById("hotspot-container");
+      els.hud = document.getElementById("scene-hud");
+      els.hudText = document.getElementById("hud-text");
+      els.vrIntroCard = document.getElementById("vr-intro-card");
+      els.vrIntroTitle = document.getElementById("vr-intro-title");
+      els.vrIntroLocation = document.getElementById("vr-intro-location");
+      els.vrIntroStart = document.getElementById("vr-intro-start");
+      els.infoCard = document.getElementById("info-card");
+      els.cardTitle = document.getElementById("card-title");
+      els.cardImage = document.getElementById("card-image");
+      els.cardBody = document.getElementById("card-body");
+      els.cardClose = document.getElementById("card-close");
+      els.fadeSphere = document.getElementById("fade-sphere");
+      els.loadingText = document.getElementById("loading-text");
+      els.statusBanner = document.getElementById("status-banner");
+      els.errorBanner = document.getElementById("error-banner");
+      els.locationBanner = document.getElementById("location-banner");
+      els.introOverlay = document.getElementById("intro-overlay");
+      els.introTitle = document.getElementById("intro-title");
+      els.introLocation = document.getElementById("intro-location");
+      els.dismissIntro = document.getElementById("dismiss-intro");
+      els.srStatus = document.getElementById("sr-status");
+      els.debugPanel = document.getElementById("debug-align-panel");
+      els.debugSummary = document.getElementById("debug-align-summary");
+      els.debugRows = document.getElementById("debug-align-rows");
+      els.machineOverlay = document.getElementById("machine-overlay");
+      els.machineOverlayTitle = document.getElementById("machine-overlay-title");
+      els.machineOverlayImage = document.getElementById("machine-overlay-image");
+      els.machineOverlayBody = document.getElementById("machine-overlay-body");
+      els.machineOverlayClose = document.getElementById("machine-overlay-close");
+      placeInfoCardInView();
+      placeVrIntroCardInView();
+    }
+
+    function registerComponents() {
+      if (!AFRAME.components["face-camera"]) {
+        AFRAME.registerComponent("face-camera", {
+          init() {
+            this.camEl = document.getElementById("cam");
+            this.camWorldPos = new THREE.Vector3();
+          },
+          tick() {
+            if (!this.camEl || !this.camEl.object3D) return;
+            this.camEl.object3D.getWorldPosition(this.camWorldPos);
+            this.el.object3D.lookAt(this.camWorldPos);
+          }
+        });
+      }
+
+      if (!AFRAME.components["panorama-anchor"]) {
+        AFRAME.registerComponent("panorama-anchor", {
+          tick() {
+            updatePanoramaAnchor();
+          }
+        });
+      }
+
+      els.scene.setAttribute("panorama-anchor", "");
+    }
+
+    function wireEvents() {
+      els.cardClose.addEventListener("click", closeInfoCard);
+      els.cardClose.addEventListener("fusing", closeInfoCard);
+      els.vrIntroStart?.addEventListener("click", () => hideIntroOverlay(true));
+      els.vrIntroStart?.addEventListener("fusing", () => hideIntroOverlay(true));
+      els.machineOverlayClose?.addEventListener("click", closeInfoCard);
+      els.dismissIntro?.addEventListener("click", () => hideIntroOverlay(true));
+      wireDesktopMouseFallback();
+
+      if (els.debugRows) {
+        els.debugRows.addEventListener("click", event => {
+          const btn = event.target.closest("button[data-focus-index]");
+          if (!btn) return;
+          focusHotspot(Number(btn.dataset.focusIndex));
+        });
+      }
+
+      els.scene.addEventListener("enter-vr", () => {
+        hideIntroOverlay(false);
+        setDesktopMouseInteraction(false);
+        setGazeInteraction(true);
+        setMachineOverlayVisible(false);
+        showVrIntroCard();
+        if (readLocalFlag(WEBXR_ONBOARDING_KEY)) {
+          setStatus("VR mode active");
+        }
+      });
+      els.scene.addEventListener("exit-vr", () => {
+        if (els.vrIntroCard) {
+          els.vrIntroCard.setAttribute("visible", "false");
+        }
+        updatePanoramaAnchor();
+        setDesktopMouseInteraction(true);
+        setGazeInteraction(false);
+        if (state.infoCardOpen) {
+          setMachineOverlayVisible(true);
+          placeInfoCardInView();
+        }
+        if (state.currentSceneId) {
+          const scene = getSceneById(state.currentSceneId);
+          setStatus(`Viewing: ${scene?.title || state.currentSceneId}`);
+        }
+        if (!readLocalFlag(WEBXR_ONBOARDING_KEY)) {
+          showIntroOverlay();
+        }
+      });
+
+      window.addEventListener("resize", handleResize);
+      window.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !els.introOverlay.hidden) {
+          hideIntroOverlay(true);
+        }
+      });
+    }
+
+    function enableDebugPanel() {
+      if (!DEBUG_ALIGN_ENABLED || !els.debugPanel) return;
+      els.debugPanel.style.display = "block";
+      updateDebugAlignPanel();
+      if (!state.debugIntervalId) {
+        state.debugIntervalId = setInterval(updateDebugAlignPanel, 250);
+      }
+    }
+
+    function init() {
+      bootstrapElements();
+      registerComponents();
+      wireEvents();
+
+      setDesktopMouseInteraction(true);
+      setGazeInteraction(false);
+      enableDebugPanel();
+      setStatus("Loading Cleanroom Tour...");
+
+      fetch("scenes.json")
+        .then(response => {
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          return response.json();
+        })
+        .then(data => {
+          state.data = data;
+
+          const issues = validateSceneData(data);
+          if (issues.length) {
+            console.warn("Scene target issues:", issues);
+          }
+
+          (data.scenes || []).forEach(scene => ensurePanoramaAsset(scene.panorama));
+
+          const firstSceneId = data.scenes?.[0]?.id;
+          if (!firstSceneId) {
+            throw new Error("No scenes found in scenes.json");
+          }
+
+          if (data.ui?.title) {
+            document.title = `${data.ui.title} WebXR`;
+          }
+          if (els.locationBanner) {
+            els.locationBanner.textContent = data.ui?.locationLabel || "University of Arizona Optical Sciences Micro/Nano Fabrication Cleanroom";
+          }
+          if (els.introTitle) {
+            els.introTitle.textContent = data.ui?.interactionHint || "Click or gaze at objects to explore";
+          }
+          if (els.introLocation) {
+            els.introLocation.textContent = data.ui?.locationLabel || "University of Arizona Optical Sciences Micro/Nano Fabrication Cleanroom";
+          }
+          if (els.vrIntroTitle) {
+            els.vrIntroTitle.setAttribute("value", data.ui?.interactionHint || "Click or gaze at objects to explore");
+          }
+          if (els.vrIntroLocation) {
+            els.vrIntroLocation.setAttribute("value", data.ui?.locationLabel || "University of Arizona Optical Sciences Micro/Nano Fabrication Cleanroom");
+          }
+
+          showIntroOverlay();
+
+          loadScene(firstSceneId, true).then(() => {
+            if (els.statusBanner) {
+              setTimeout(() => {
+                els.statusBanner.style.opacity = "0.5";
+              }, 1800);
+            }
+          });
+        })
+        .catch(error => {
+          console.error(error);
+          if (els.loadingText) {
+            els.loadingText.setAttribute("value", "Unable to load scenes.json");
+            els.loadingText.setAttribute("color", "#f98d8d");
+          }
+          setError("Unable to load tour data.");
+        });
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", init);
+    } else {
+      init();
+    }
+  </script>
 </body>
 </html>

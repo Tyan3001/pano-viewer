@@ -68,6 +68,15 @@
       font-size: 0.95rem;
     }
 
+    .location-label {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(16, 24, 31, 0.08);
+      font-size: 0.82rem;
+      line-height: 1.35;
+      color: var(--ink-soft);
+    }
+
     .stats {
       background: var(--panel);
       border-radius: 16px;
@@ -380,6 +389,78 @@
       opacity: 1;
     }
 
+    .intro-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 24px;
+      background: linear-gradient(180deg, rgba(16, 24, 31, 0.32), rgba(16, 24, 31, 0.08));
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+    }
+
+    .intro-overlay.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .intro-card {
+      width: min(420px, 100%);
+      margin-top: 24px;
+      background: rgba(255, 250, 242, 0.96);
+      color: var(--ink);
+      border-radius: 18px;
+      padding: 22px 22px 20px;
+      border: 1px solid rgba(16, 24, 31, 0.08);
+      box-shadow: 0 24px 60px rgba(16, 24, 31, 0.24);
+      backdrop-filter: blur(10px);
+    }
+
+    .intro-card p {
+      margin: 0;
+    }
+
+    .intro-eyebrow {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--accent-2);
+      margin-bottom: 12px;
+    }
+
+    .intro-title {
+      margin: 0 0 10px;
+      font-family: "Space Grotesk", "Segoe UI", sans-serif;
+      font-size: 1.45rem;
+      line-height: 1.1;
+    }
+
+    .intro-location {
+      font-size: 0.92rem;
+      line-height: 1.45;
+      color: var(--ink-soft);
+      margin-bottom: 16px !important;
+    }
+
+    .intro-button {
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent), #c94e15);
+      color: #fff;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-family: "Space Grotesk", "Segoe UI", sans-serif;
+      cursor: pointer;
+      box-shadow: 0 12px 24px rgba(225, 90, 28, 0.22);
+    }
+
     .debug-panel {
       position: absolute;
       bottom: 20px;
@@ -514,6 +595,132 @@
         bottom: 10px;
         width: auto;
       }
+
+      .intro-overlay {
+        padding: 16px;
+      }
+
+      .intro-card {
+        margin-top: 16px;
+      }
+    }
+
+    /* Minimap */
+    .minimap {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      width: 260px;
+      background: rgba(16, 24, 31, 0.82);
+      border-radius: 14px;
+      overflow: hidden;
+      z-index: 10;
+      box-shadow: 0 8px 24px rgba(16, 24, 31, 0.4);
+      backdrop-filter: blur(6px);
+    }
+
+    .minimap-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      color: #fff;
+      font-family: "Space Grotesk", "Segoe UI", sans-serif;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .minimap-toggle-btn {
+      background: none;
+      border: none;
+      color: rgba(255, 255, 255, 0.65);
+      cursor: pointer;
+      font-size: 1.1rem;
+      line-height: 1;
+      padding: 0 2px;
+      transition: color 0.15s;
+    }
+
+    .minimap-toggle-btn:hover {
+      color: #fff;
+    }
+
+    .minimap-body {
+      position: relative;
+    }
+
+    .minimap-body img {
+      width: 100%;
+      display: block;
+      opacity: 0.82;
+    }
+
+    .minimap-dots {
+      position: absolute;
+      inset: 0;
+    }
+
+    .minimap-dot {
+      position: absolute;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: rgba(180, 40, 40, 0.8);
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+      transition: transform 0.15s, background 0.15s;
+      z-index: 1;
+    }
+
+    .minimap-dot:hover {
+      transform: translate(-50%, -50%) scale(1.5);
+      background: var(--accent);
+      border-color: #fff;
+      z-index: 3;
+    }
+
+    .minimap-dot.active {
+      background: var(--accent);
+      border-color: #fff;
+      animation: minimap-pulse 1.8s ease-in-out infinite;
+      z-index: 2;
+    }
+
+    @keyframes minimap-pulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(225, 90, 28, 0.45); }
+      50%       { box-shadow: 0 0 0 7px rgba(225, 90, 28, 0.12); }
+    }
+
+    .minimap-dot-label {
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 24, 31, 0.92);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 0.68rem;
+      font-family: "Space Grotesk", "Segoe UI", sans-serif;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s;
+      z-index: 4;
+    }
+
+    .minimap-dot:hover .minimap-dot-label {
+      opacity: 1;
+    }
+
+    .minimap.collapsed .minimap-body {
+      display: none;
     }
   </style>
 </head>
@@ -523,6 +730,7 @@
       <div class="brand">
         <h1 id="ui-title">Cleanroom Tour</h1>
         <p id="ui-subtitle">360 cleanroom orientation</p>
+        <p class="location-label" id="ui-location">University of Arizona Optical Sciences Micro/Nano Fabrication Cleanroom</p>
       </div>
       <div class="stats">
         <div class="label">Current Stop</div>
@@ -537,7 +745,56 @@
     </aside>
     <main>
       <div id="viewer"></div>
+      <div class="intro-overlay" id="intro-overlay" hidden>
+        <div class="intro-card" role="dialog" aria-modal="true" aria-labelledby="intro-title" aria-describedby="intro-location">
+          <p class="intro-eyebrow">How To Explore</p>
+          <h2 class="intro-title" id="intro-title">Click on objects to explore</h2>
+          <p class="intro-location" id="intro-location">University of Arizona Optical Sciences Micro/Nano Fabrication Cleanroom</p>
+          <button class="intro-button" id="dismiss-intro" type="button">Start Tour</button>
+        </div>
+      </div>
       <div class="hud" id="hud">HUD READY</div>
+      <div class="minimap" id="minimap">
+        <div class="minimap-header" id="minimap-header">
+          <span>Floor Plan</span>
+          <button class="minimap-toggle-btn" id="minimap-toggle" aria-label="Toggle minimap">−</button>
+        </div>
+        <div class="minimap-body">
+          <svg viewBox="0 0 220 160" xmlns="http://www.w3.org/2000/svg" width="100%" style="display:block">
+            <!-- Background -->
+            <rect width="220" height="160" fill="#0d1820"/>
+
+            <!-- Wet Chemistry / Photolithography / Metrology Lab (orange) -->
+            <rect x="3" y="46" width="37" height="111" rx="2" fill="rgba(210,100,20,0.16)" stroke="#d07025" stroke-width="1.5"/>
+            <text x="21.5" y="87" text-anchor="middle" fill="#d07025" font-size="4.6" font-family="system-ui,sans-serif" font-weight="700">Wet</text>
+            <text x="21.5" y="93.5" text-anchor="middle" fill="#d07025" font-size="4.6" font-family="system-ui,sans-serif" font-weight="700">Chemistry</text>
+            <text x="21.5" y="100" text-anchor="middle" fill="#d07025" font-size="4.6" font-family="system-ui,sans-serif" font-weight="700">Lab</text>
+
+            <!-- EBL Lab (red) -->
+            <rect x="42" y="32" width="52" height="97" rx="2" fill="rgba(180,35,35,0.16)" stroke="#b82323" stroke-width="1.5"/>
+            <text x="68" y="77" text-anchor="middle" fill="#b82323" font-size="5" font-family="system-ui,sans-serif" font-weight="700">EBL Lab</text>
+
+            <!-- Corridor (yellow) -->
+            <rect x="95" y="34" width="18" height="99" rx="1" fill="rgba(185,160,10,0.14)" stroke="#b8a00a" stroke-width="1.5"/>
+            <text transform="translate(104,83) rotate(-90)" text-anchor="middle" fill="#b8a00a" font-size="4.2" font-family="system-ui,sans-serif" font-weight="600">Corridor</text>
+
+            <!-- EBD + Dry Etching Lab (blue) -->
+            <rect x="114" y="8" width="103" height="78" rx="2" fill="rgba(20,100,200,0.16)" stroke="#1464d0" stroke-width="1.5"/>
+            <text x="165.5" y="43" text-anchor="middle" fill="#4a9fea" font-size="5" font-family="system-ui,sans-serif" font-weight="700">EBD &amp; Dry</text>
+            <text x="165.5" y="50" text-anchor="middle" fill="#4a9fea" font-size="5" font-family="system-ui,sans-serif" font-weight="700">Etching Lab</text>
+
+            <!-- Gowning Area (light gray) -->
+            <rect x="43" y="130" width="74" height="27" rx="2" fill="rgba(200,210,220,0.1)" stroke="#8a96a4" stroke-width="1.5"/>
+            <text x="80" y="146.5" text-anchor="middle" fill="#8a96a4" font-size="4.8" font-family="system-ui,sans-serif" font-weight="700">Gowning Area</text>
+
+            <!-- Door indicators (small gaps / arrows) -->
+            <line x1="40" y1="133" x2="43" y2="133" stroke="#555" stroke-width="1"/>
+            <line x1="105" y1="133" x2="117" y2="133" stroke="#555" stroke-width="1"/>
+            <line x1="115" y1="86" x2="115" y2="86" stroke="#555" stroke-width="1"/>
+          </svg>
+          <div class="minimap-dots" id="minimap-dots"></div>
+        </div>
+      </div>
       <div class="debug-panel" id="debug-panel">
         <h3>Debug Panel</h3>
         <div><strong>Current Scene:</strong> <span id="debug-scene">-</span></div>
@@ -596,6 +853,7 @@
   <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
   <script>
     // Expose state globally for debugging
+    const DESKTOP_ONBOARDING_KEY = "pano-viewer.desktop.intro-dismissed";
     window.state = {
       data: null,
       viewer: null,
@@ -613,10 +871,15 @@
     const ui = {
       title: document.getElementById("ui-title"),
       subtitle: document.getElementById("ui-subtitle"),
+      location: document.getElementById("ui-location"),
       currentStop: document.getElementById("current-stop"),
       currentName: document.getElementById("current-name"),
       progressFill: document.getElementById("progress-fill"),
       sceneList: document.getElementById("scene-list"),
+      introOverlay: document.getElementById("intro-overlay"),
+      introTitle: document.getElementById("intro-title"),
+      introLocation: document.getElementById("intro-location"),
+      dismissIntro: document.getElementById("dismiss-intro"),
       hud: document.getElementById("hud"),
       machinePanel: document.getElementById("machine-panel"),
       machineTitle: document.getElementById("machine-title"),
@@ -642,6 +905,37 @@
       hotspotList: document.getElementById("hotspot-list"),
       exportJson: document.getElementById("export-json")
     };
+
+    function readLocalFlag(key) {
+      try {
+        return window.localStorage.getItem(key) === "1";
+      } catch (error) {
+        return false;
+      }
+    }
+
+    function writeLocalFlag(key) {
+      try {
+        window.localStorage.setItem(key, "1");
+      } catch (error) {}
+    }
+
+    function showIntroOverlay() {
+      if (!ui.introOverlay || readLocalFlag(DESKTOP_ONBOARDING_KEY)) return;
+      ui.introOverlay.hidden = false;
+      requestAnimationFrame(() => {
+        ui.introOverlay.classList.add("visible");
+      });
+    }
+
+    function hideIntroOverlay(persist = false) {
+      if (!ui.introOverlay) return;
+      ui.introOverlay.classList.remove("visible");
+      ui.introOverlay.hidden = true;
+      if (persist) {
+        writeLocalFlag(DESKTOP_ONBOARDING_KEY);
+      }
+    }
 
     function normalizeHotspot(hotspot) {
       if (!hotspot._id) {
@@ -851,6 +1145,7 @@
     }
 
     ui.closePanel.addEventListener("click", closeMachinePanel);
+    ui.dismissIntro.addEventListener("click", () => hideIntroOverlay(true));
 
     // Resizable machine panel
     (function () {
@@ -1073,6 +1368,10 @@
     });
 
     document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !ui.introOverlay.hidden) {
+        hideIntroOverlay(true);
+        return;
+      }
       if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "d") {
         toggleDebugMode();
       }
@@ -1112,6 +1411,9 @@
           prepareData(state.data);
           ui.title.textContent = data.ui?.title || "Cleanroom Tour";
           ui.subtitle.textContent = data.ui?.subtitle || "360 cleanroom orientation";
+          ui.location.textContent = data.ui?.locationLabel || "University of Arizona Optical Sciences Micro/Nano Fabrication Cleanroom";
+          ui.introTitle.textContent = data.ui?.interactionHint || "Click on objects to explore";
+          ui.introLocation.textContent = data.ui?.locationLabel || "University of Arizona Optical Sciences Micro/Nano Fabrication Cleanroom";
           ui.hud.textContent = data.ui?.hudReady ? "HUD READY" : "HUD";
 
           const config = buildViewerConfig(data);
@@ -1121,6 +1423,7 @@
             state.currentSceneId = state.viewer.getScene();
             updateStats();
             renderHotspots();
+            renderMinimap();
           });
 
           state.viewer.on("scenechange", (sceneId) => {
@@ -1128,6 +1431,7 @@
             closeMachinePanel();
             updateStats();
             renderHotspots();
+            renderMinimap();
           });
 
           populateTargetScenes();
@@ -1137,8 +1441,47 @@
           if (urlParams.get("debug") === "1") {
             activateDebugMode();
           }
+
+          showIntroOverlay();
         });
     }
+
+    // Minimap
+    const MINIMAP_POSITIONS = {
+      'gowning':  { x: 45.1, y: 87.9 },
+      'ebd-1':    { x: 43.9, y: 68.7 },
+      'ebd-2':    { x: 44.7, y: 43.4 },
+      'ebd-3':    { x: 65.5, y: 42.9 },
+      'ebd-4':    { x: 71.0, y: 30.8 },
+      'wetlab-1': { x: 11.0, y: 83.5 },
+      'wetlab-2': { x: 11.0, y: 56.0 },
+      'ebl':      { x: 34.5, y: 44.5 }
+    };
+
+    function renderMinimap() {
+      const dotsContainer = document.getElementById('minimap-dots');
+      dotsContainer.innerHTML = '';
+      state.data.scenes.forEach(scene => {
+        const pos = MINIMAP_POSITIONS[scene.id];
+        if (!pos) return;
+        const dot = document.createElement('div');
+        dot.className = 'minimap-dot' + (scene.id === state.currentSceneId ? ' active' : '');
+        dot.style.left = pos.x + '%';
+        dot.style.top = pos.y + '%';
+        const label = document.createElement('div');
+        label.className = 'minimap-dot-label';
+        label.textContent = scene.title;
+        dot.appendChild(label);
+        dot.addEventListener('click', () => goToScene(scene.id, {}));
+        dotsContainer.appendChild(dot);
+      });
+    }
+
+    document.getElementById('minimap-header').addEventListener('click', () => {
+      const minimap = document.getElementById('minimap');
+      const isCollapsed = minimap.classList.toggle('collapsed');
+      document.getElementById('minimap-toggle').textContent = isCollapsed ? '+' : '−';
+    });
 
     // Expose functions globally for debugging
     window.refreshHotspotList = refreshHotspotList;
